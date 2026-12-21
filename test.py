@@ -8,7 +8,13 @@ import pandas as pd
 import torch
 import numpy as np
 
-import pynvml
+try:
+    import pynvml
+    pynvml.nvmlInit()  # May fail on machines without an NVIDIA GPU (e.g. macOS)
+    nvml_handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+except Exception:
+    pynvml = None
+    nvml_handle = None
 import PPO_model
 from env import make_fjsp_env
 from env.load_data import nums_detec
@@ -23,8 +29,7 @@ def setup_seed(seed):
 def main():
     # PyTorch initialization
     # gpu_tracker = MemTracker()  # Used to monitor memory (of gpu)
-    pynvml.nvmlInit()
-    handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+    handle = nvml_handle
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     if device.type=='cuda':
         torch.cuda.set_device(device)
@@ -83,11 +88,8 @@ def main():
     file_name = [test_files[i] for i in range(num_ins)]
     data_file = pd.DataFrame(file_name, columns=["file_name"])
     data_file.to_excel(writer, sheet_name='Sheet1', index=False)
-    writer.save()
-    writer.close()
     data_file.to_excel(writer_time, sheet_name='Sheet1', index=False)
-    writer_time.save()
-    writer_time.close()
+    # Both writers are closed after all rules have been written (see the end of main())
 
     # Rule-by-rule (model-by-model) testing
     start = time.time()
@@ -122,9 +124,10 @@ def main():
             # Create environment object
             else:
                 # Clear the existing environment
-                meminfo = pynvml.nvmlDeviceGetMemoryInfo(handle)
-                if meminfo.used / meminfo.total > 0.7:
-                    envs.clear()
+                if handle is not None:
+                    meminfo = pynvml.nvmlDeviceGetMemoryInfo(handle)
+                    if meminfo.used / meminfo.total > 0.7:
+                        envs.clear()
                 # DRL-S, each env contains multiple (=num_sample) copies of one instance
                 if test_paras["sample"]:
                     env = make_fjsp_env(case=[test_file] * test_paras["num_sample"],
@@ -158,15 +161,15 @@ def main():
         # Save makespan and time data to files
         data = pd.DataFrame(torch.tensor(makespans).t().tolist(), columns=[rule])
         data.to_excel(writer, sheet_name='Sheet1', index=False, startcol=i_rules + 1)
-        writer.save()
-        writer.close()
         data = pd.DataFrame(torch.tensor(times).t().tolist(), columns=[rule])
         data.to_excel(writer_time, sheet_name='Sheet1', index=False, startcol=i_rules + 1)
-        writer_time.save()
-        writer_time.close()
 
         for env in envs:
             env.reset()
+
+    # writer.save() was removed in pandas >= 1.0; close() flushes and saves the workbook
+    writer.close()
+    writer_time.close()
 
     print("total_spend_time: ", time.time() - start)
 
