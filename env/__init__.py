@@ -6,6 +6,7 @@ import gym
 register(
     id='fjsp-v0',  # Environment name (including version number)
     entry_point='env.fjsp_env:FJSPEnv',  # The location of the environment class, like 'foldername.filename:classname'
+    order_enforce=False,  # Gym 0.22+ wraps envs in OrderEnforcing, which forbids stepping before reset(); this env initializes its state in __init__
 )
 
 def make_fjsp_env(case, env_paras, data_source='case'):
