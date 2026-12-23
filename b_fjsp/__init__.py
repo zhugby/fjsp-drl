@@ -4,3 +4,8 @@ from .models import BusinessInstance, InstanceValidationError, ValidationIssue, 
 
 __all__ = ["check_instance", "load_instance", "BusinessInstance",
            "InstanceValidationError", "ValidationIssue", "ValidationReport"]
+
+from .decoder import preview
+from .state import create_initial_state, commit, metrics
+
+__all__ += ["preview", "create_initial_state", "commit", "metrics"]

@@ -9,7 +9,9 @@ INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
 
 
 def main():
+    """检查选定文件或目录，在 PyCharm 控制台展示逐项中文诊断。"""
     path = Path(INPUT_PATH)
+    # 使用文件自身位置确定默认路径，PyCharm 的工作目录可自由设置。
     paths = sorted(path.rglob("instance.json")) if path.is_dir() else [path]
     if not paths:
         print(f"目录中没有找到 instance.json：{path}")

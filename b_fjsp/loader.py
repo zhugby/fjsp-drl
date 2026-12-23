@@ -9,6 +9,7 @@ from .validation import Validator
 
 
 def _pairs(pairs):
+    """保留 JSON 对象的键顺序，并在同一对象内拒绝重复键。"""
     result = {}
     for key,value in pairs:
         if key in result:
@@ -18,10 +19,13 @@ def _pairs(pairs):
 
 
 def _constant(value):
+    """拒绝 JSON 扩展值 NaN 和 Infinity，避免非有限数值进入计算。"""
     raise ValueError(f"JSON 不允许非有限数值 {value}")
 
 
 def _read(path):
+    """读取一次文件内容，保留小数精度并执行输入校验。"""
+    # 同时收集可定位诊断；读取失败也使用同一种报告对象返回。
     report = m.ValidationReport()
     try:
         content = Path(path).read_text(encoding="utf-8")
@@ -49,6 +53,7 @@ def check_instance(path):
 
 
 def _freeze(mapping):
+    """创建只读索引，防止外部增删加载后的对象引用。"""
     return MappingProxyType(dict(mapping))
 
 
@@ -61,6 +66,7 @@ def load_instance(path):
     config["rules"] = m.BusinessRules(**config["rules"])
     config["objective"] = m.ObjectiveConfig(**config["objective"])
     config = m.InstanceConfig(**config)
+    # kg 用于输入输出，整数刻度用于后续拆批和数量守恒计算。
     step = config.weight_step_kg
     table_types = {
         "jobs": m.Job, "operations": m.Operation, "machines": m.Machine,
@@ -69,6 +75,7 @@ def load_instance(path):
         "machine_initial_states": m.MachineInitialState,
         "operation_initial_states": m.OperationInitialState,
     }
+    # 先建立每张表的数据对象，同时记住原始行号供问题追溯。
     tables = {}
     sources = {}
     for name, cls in table_types.items():
@@ -97,6 +104,7 @@ def load_instance(path):
     initial = {r.operation_id:r for r in tables["operation_initial_states"]}
     by_job = {jid: tuple(sorted((o for o in ops.values() if o.job_id == jid), key=lambda o:o.seq_no))
               for jid in jobs}
+    # 路线索引只表达原工序关系，拆批任务仍关联同一个 operation_id。
     pred, succ = {}, {}
     for route in by_job.values():
         for left,right in zip(route,route[1:]):

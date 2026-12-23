@@ -15,6 +15,7 @@ MACHINE_TYPES = dict(zip(
     ("ball_mill", "spray_dryer", "press", "dry_bag", "rubber_mixer", "extruder", "sintering_furnace")))
 # 字段规格为 (类型, 必填)。数字统一使用 Decimal，序号使用严格整数。
 def specs(required, optional=""):
+    """将紧凑字段声明展开为类型与必填性规格，供基础结构校验使用。"""
     result = {}
     for entries, mandatory in ((required, True), (optional, False)):
         for entry in entries.split():
@@ -22,6 +23,7 @@ def specs(required, optional=""):
             result[name] = (kind, mandatory)
     return result
 
+# s/n/i/b/o 分别表示字符串、Decimal、整数、布尔和对象；? 允许显式 null。
 SCHEMAS = {
     "instance_config": specs("instance_id:s name:s schedule_start:s timezone:s horizon_min:n weight_step_kg:n rule_version:s rules:o objective:o"),
     "jobs": specs("job_id:s route_code:s material_code:s product_name:s material_type:s particle_grade:s"),
@@ -39,11 +41,14 @@ OBJECTIVE = specs("alpha:n beta:n k1:n k2:n")
 
 
 class Validator:
+    """按结构、数值、引用和业务关系分阶段收集输入问题。"""
     def __init__(self, data, report):
+        """持有原始输入和调用方报告，行号始终对应原始数组。"""
         self.data = data
         self.report = report
 
     def issue(self, code, message, table=None, row=None, field=None, severity="error"):
+        """记录带中文说明的诊断，并附上可识别的工单、工序和设备 ID。"""
         ids = {}
         if table and row is not None and isinstance(self.data.get(table), list):
             record = self.data[table][row]
@@ -53,6 +58,7 @@ class Validator:
         self.report.issues.append(ValidationIssue(severity, code, message, table, row, field, ids))
 
     def fields(self, record, schema, table, index, prefix=""):
+        """检查一行字段，prefix 用于定位 rules、objective 等嵌套字段。"""
         if not isinstance(record, dict):
             self.issue("INVALID_TYPE", "记录必须是对象", table, index, prefix or None)
             return
@@ -78,6 +84,7 @@ class Validator:
                 self.issue("INVALID_TYPE", "字段类型或取值无效", table, index, path)
 
     def run(self):
+        """先检查表和字段结构，结构通过后再检查数值及跨表业务约束。"""
         if not isinstance(self.data, dict):
             self.issue("INVALID_ROOT", "顶层必须是对象")
             return
@@ -98,11 +105,13 @@ class Validator:
                     for name, nested in (("rules", RULES), ("objective", OBJECTIVE)):
                         if isinstance(row.get(name), dict):
                             self.fields(row[name], nested, table, index, name + ".")
+        # 结构错误尚未修复时，跳过依赖字段完整性的后续检查，避免连锁异常。
         if not self.report.valid:
             return
         self.semantic()
 
     def semantic(self):
+        """检查参数范围、日期、唯一键及外键，避免后续索引覆盖或悬空。"""
         d = self.data
         cfg = d["instance_config"][0]
         # JSON 中所有数值先按 Decimal 读取，序号已单独转换为 int。
@@ -141,6 +150,7 @@ class Validator:
                 raise ValueError()
         except (ValueError, ZoneInfoNotFoundError):
             self.issue("INVALID_DATETIME", "日期须带合法时区偏移且与业务时区一致", "instance_config", 0, "schedule_start")
+        # 先发现唯一键冲突，再允许关系校验使用索引。
         self.index = {}
         keys = {
             "jobs": ("job_id",), "operations": ("operation_id",), "machines": ("machine_id",),
@@ -166,6 +176,7 @@ class Validator:
         self.relationships()
 
     def relationships(self):
+        """检查路线、数量刻度、产能、日历和初始状态的相互一致性。"""
         d, idx = self.data, self.index
         cfg = d["instance_config"][0]
         horizon, step = cfg["horizon_min"], cfg["weight_step_kg"]
@@ -176,6 +187,7 @@ class Validator:
         states = {k[0]: v for k,v in idx["machine_initial_states"].items()}
 
         def enum(row, key, allowed, table, i):
+            """检查枚举取值，并把错误定位到对应表行字段。"""
             if row[key] not in allowed:
                 self.issue("INVALID_ENUM", "不支持的字段取值", table, i, key)
 
@@ -187,6 +199,7 @@ class Validator:
                 self.issue("INVALID_ROUTE", "工序顺序或编码与路线不符", "jobs", i, "route_code")
             if len({o["required_qty_kg"] for o in route}) > 1:
                 self.issue("INCONSISTENT_QUANTITY", "首版要求同工单各工序需求量一致", "jobs", i)
+            # 库存覆盖在前，在制可作为已覆盖前缀末端，之后应全部待排。
             seen_pending = False
             seen_wip = False
             previous_flow = None
@@ -220,6 +233,7 @@ class Validator:
             if not 0 <= row["start_min"] < row["end_min"] <= horizon:
                 self.issue("INVALID_WINDOW", "日历窗口须在覆盖范围内且长度为正", "machine_calendars", i)
             calendars[row["machine_id"]].append((row["start_min"], row["end_min"], i))
+        # 相邻窗口端点可相接；只有真正的时间重叠才报错。
         for mid, windows in calendars.items():
             windows.sort()
             if not windows:
@@ -249,6 +263,8 @@ class Validator:
             self.capacity_bounds(ops, machines, states, initial, calendars, jobs)
 
     def initial_states(self, ops, machines, states, initial, horizon):
+        """检查在制时间边界、设备占用及喷雾历史的完整性和一致性。"""
+        # 当前初始状态只表达一台设备正在执行的一项在制活动。
         used = set()
         for i,row in enumerate(self.data["machine_initial_states"]):
             if row["available_min"] > horizon:
@@ -301,6 +317,7 @@ class Validator:
                 self.issue("INITIAL_TIME_CONFLICT", "在制生产结束早于自身物料齐套", "operation_initial_states", i)
 
     def capacity_bounds(self, ops, machines, states, initial, calendars, jobs):
+        """用最小必需作业量检查明显日历不足，并检查批次前置规则是否明确。"""
         feasible = set()
         setup_groups = {}
         for i,row in enumerate(self.data["operation_machine_options"]):
@@ -326,6 +343,7 @@ class Validator:
             if op["operation_code"] == "Z0548":
                 duration += self.data["instance_config"][0]["rules"]["ball_detection_min"]
             earliest = max(op["material_ready_min"], states[mid]["available_min"])
+            # 只计算候选设备下界之后的工作容量，此必要条件未加入设备间竞争。
             available = sum(max(Decimal(0), end-max(start,earliest)) for start,end,_ in calendars[mid])
             if duration <= available:
                 feasible.add(row["operation_id"])
