@@ -1,0 +1,2418 @@
+{
+  "instance_id": "07_mixed_routes",
+  "scenarios": [
+    {
+      "scenario_id": "grouped_spray_sequence",
+      "steps": [
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J01",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 1515,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 0,
+                "intrinsic_setup_start_min": 0,
+                "production_start_min": 10,
+                "production_end_min": 1515,
+                "release_min": 1515,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0548",
+                    "qty_kg": 400,
+                    "flow_ready_min": 1515
+                  }
+                ],
+                "detection_start_min": 75,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 1515,
+                "intrinsic_setup_start_min": 1515,
+                "production_start_min": 1545,
+                "production_end_min": 1815,
+                "release_min": 1815,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0549",
+                    "qty_kg": 400,
+                    "flow_ready_min": 1815
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A01",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 11700,
+              "last_wash_end_min": -1200
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J03",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 1525,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 0,
+                "intrinsic_setup_start_min": 0,
+                "production_start_min": 5,
+                "production_end_min": 1525,
+                "release_min": 1525,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0548",
+                    "qty_kg": 240,
+                    "flow_ready_min": 1525
+                  }
+                ],
+                "detection_start_min": 85,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 1525,
+                "intrinsic_setup_start_min": 1525,
+                "production_start_min": 1545,
+                "production_end_min": 1845,
+                "release_min": 1845,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0549",
+                    "qty_kg": 240,
+                    "flow_ready_min": 1845
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B01",
+              "last_material_type": "B系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 740,
+              "last_wash_end_min": -800
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J02",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 3030,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "wash_threshold_reached"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 1515,
+                "intrinsic_setup_start_min": 1515,
+                "production_start_min": 1525,
+                "production_end_min": 3030,
+                "release_min": 3030,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0548",
+                    "qty_kg": 300,
+                    "flow_ready_min": 3030
+                  }
+                ],
+                "detection_start_min": 1590,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 2430,
+                "intrinsic_setup_start_min": 3030,
+                "production_start_min": 3060,
+                "production_end_min": 3330,
+                "release_min": 3330,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0549",
+                    "qty_kg": 300,
+                    "flow_ready_min": 3330
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A01",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 300,
+              "last_wash_end_min": 3030
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J06",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 3050,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 1525,
+                "intrinsic_setup_start_min": 1525,
+                "production_start_min": 1530,
+                "production_end_min": 3050,
+                "release_min": 3050,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0548",
+                    "qty_kg": 220,
+                    "flow_ready_min": 3050
+                  }
+                ],
+                "detection_start_min": 1610,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 3050,
+                "intrinsic_setup_start_min": 3050,
+                "production_start_min": 3070,
+                "production_end_min": 3370,
+                "release_min": 3370,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0549",
+                    "qty_kg": 220,
+                    "flow_ready_min": 3370
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B01",
+              "last_material_type": "B系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 960,
+              "last_wash_end_min": -800
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J05",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 4545,
+            "pretreatment": "change",
+            "pretreatment_work_min": 120,
+            "pretreatment_causes": [
+              "material_code_changed"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 3030,
+                "intrinsic_setup_start_min": 3030,
+                "production_start_min": 3040,
+                "production_end_min": 4545,
+                "release_min": 4545,
+                "members": [
+                  {
+                    "operation_id": "J05-Z0548",
+                    "qty_kg": 160,
+                    "flow_ready_min": 4545
+                  }
+                ],
+                "detection_start_min": 3105,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 4425,
+                "intrinsic_setup_start_min": 4545,
+                "production_start_min": 4575,
+                "production_end_min": 4845,
+                "release_min": 4845,
+                "members": [
+                  {
+                    "operation_id": "J05-Z0549",
+                    "qty_kg": 160,
+                    "flow_ready_min": 4845
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A02",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 460,
+              "last_wash_end_min": 3030
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J04",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 4575,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "coarse_to_fine"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 3050,
+                "intrinsic_setup_start_min": 3050,
+                "production_start_min": 3055,
+                "production_end_min": 4575,
+                "release_min": 4575,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0548",
+                    "qty_kg": 180,
+                    "flow_ready_min": 4575
+                  }
+                ],
+                "detection_start_min": 3135,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 3975,
+                "intrinsic_setup_start_min": 4575,
+                "production_start_min": 4595,
+                "production_end_min": 4895,
+                "release_min": 4895,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0549",
+                    "qty_kg": 180,
+                    "flow_ready_min": 4895
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B02",
+              "last_material_type": "B系",
+              "last_particle_grade": "fine",
+              "qty_since_wash_kg": 180,
+              "last_wash_end_min": 4575
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J07",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 6060,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 4545,
+                "intrinsic_setup_start_min": 4545,
+                "production_start_min": 4555,
+                "production_end_min": 6060,
+                "release_min": 6060,
+                "members": [
+                  {
+                    "operation_id": "J07-Z0548",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6060
+                  }
+                ],
+                "detection_start_min": 4620,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 6060,
+                "intrinsic_setup_start_min": 6060,
+                "production_start_min": 6090,
+                "production_end_min": 6360,
+                "release_min": 6360,
+                "members": [
+                  {
+                    "operation_id": "J07-Z0549",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6360
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A02",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 660,
+              "last_wash_end_min": 3030
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J08",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 6100,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 4575,
+                "intrinsic_setup_start_min": 4575,
+                "production_start_min": 4580,
+                "production_end_min": 6100,
+                "release_min": 6100,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0548",
+                    "qty_kg": 260,
+                    "flow_ready_min": 6100
+                  }
+                ],
+                "detection_start_min": 4660,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 6100,
+                "intrinsic_setup_start_min": 6100,
+                "production_start_min": 6120,
+                "production_end_min": 6420,
+                "release_min": 6420,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0549",
+                    "qty_kg": 260,
+                    "flow_ready_min": 6420
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B02",
+              "last_material_type": "B系",
+              "last_particle_grade": "fine",
+              "qty_since_wash_kg": 440,
+              "last_wash_end_min": 4575
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J09",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 7625,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 6100,
+                "intrinsic_setup_start_min": 6100,
+                "production_start_min": 6105,
+                "production_end_min": 7625,
+                "release_min": 7625,
+                "members": [
+                  {
+                    "operation_id": "J09-Z0548",
+                    "qty_kg": 150,
+                    "flow_ready_min": 7625
+                  }
+                ],
+                "detection_start_min": 6185,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 7625,
+                "intrinsic_setup_start_min": 7625,
+                "production_start_min": 7645,
+                "production_end_min": 7945,
+                "release_min": 7945,
+                "members": [
+                  {
+                    "operation_id": "J09-Z0549",
+                    "qty_kg": 150,
+                    "flow_ready_min": 7945
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B02",
+              "last_material_type": "B系",
+              "last_particle_grade": "fine",
+              "qty_since_wash_kg": 590,
+              "last_wash_end_min": 4575
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0706",
+            "machine_id": "G1",
+            "members": [
+              {
+                "operation_id": "J01-Z0706",
+                "qty_kg": 400
+              },
+              {
+                "operation_id": "J02-Z0706",
+                "qty_kg": 200
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "G1",
+                "occupation_start_min": 3330,
+                "intrinsic_setup_start_min": 3330,
+                "production_start_min": 3350,
+                "production_end_min": 3450,
+                "release_min": 3510,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0706",
+                    "qty_kg": 400,
+                    "flow_ready_min": 3510
+                  },
+                  {
+                    "operation_id": "J02-Z0706",
+                    "qty_kg": 200,
+                    "flow_ready_min": 3510
+                  }
+                ],
+                "transport_work_min": 60
+              }
+            ],
+            "batch_qty_kg": 600,
+            "remaining_qty_kg": {
+              "J01-Z0706": 0,
+              "J02-Z0706": 100
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0706",
+            "machine_id": "G2",
+            "members": [
+              {
+                "operation_id": "J02-Z0706",
+                "qty_kg": 100
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "G2",
+                "occupation_start_min": 3330,
+                "intrinsic_setup_start_min": 3330,
+                "production_start_min": 3355,
+                "production_end_min": 3480,
+                "release_min": 3500,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0706",
+                    "qty_kg": 100,
+                    "flow_ready_min": 3500
+                  }
+                ],
+                "transport_work_min": 20
+              }
+            ],
+            "batch_qty_kg": 100,
+            "remaining_qty_kg": {
+              "J02-Z0706": 0
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0706",
+            "machine_id": "G1",
+            "members": [
+              {
+                "operation_id": "J03-Z0706",
+                "qty_kg": 240
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "G1",
+                "occupation_start_min": 3510,
+                "intrinsic_setup_start_min": 3510,
+                "production_start_min": 3530,
+                "production_end_min": 3630,
+                "release_min": 3660,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0706",
+                    "qty_kg": 240,
+                    "flow_ready_min": 3660
+                  }
+                ],
+                "transport_work_min": 30
+              }
+            ],
+            "batch_qty_kg": 240,
+            "remaining_qty_kg": {
+              "J03-Z0706": 0
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J01-Z0553",
+            "machine_id": "X1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "X1",
+                "occupation_start_min": 3510,
+                "intrinsic_setup_start_min": 3510,
+                "production_start_min": 3520,
+                "production_end_min": 3575,
+                "release_min": 3575,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0553",
+                    "qty_kg": 400,
+                    "flow_ready_min": 3590
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J02-Z0553",
+            "machine_id": "X1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "X1",
+                "occupation_start_min": 3575,
+                "intrinsic_setup_start_min": 3575,
+                "production_start_min": 3585,
+                "production_end_min": 3640,
+                "release_min": 3640,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0553",
+                    "qty_kg": 300,
+                    "flow_ready_min": 3655
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J03-Z0553",
+            "machine_id": "X1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "X1",
+                "occupation_start_min": 3660,
+                "intrinsic_setup_start_min": 3660,
+                "production_start_min": 3670,
+                "production_end_min": 3725,
+                "release_min": 3725,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0553",
+                    "qty_kg": 240,
+                    "flow_ready_min": 3740
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J04-Z0551",
+            "machine_id": "P1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "P1",
+                "occupation_start_min": 4895,
+                "intrinsic_setup_start_min": 4895,
+                "production_start_min": 4905,
+                "production_end_min": 4960,
+                "release_min": 4960,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0551",
+                    "qty_kg": 180,
+                    "flow_ready_min": 4985
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J05-Z0551",
+            "machine_id": "P2"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "P2",
+                "occupation_start_min": 4845,
+                "intrinsic_setup_start_min": 4845,
+                "production_start_min": 4850,
+                "production_end_min": 4895,
+                "release_min": 4895,
+                "members": [
+                  {
+                    "operation_id": "J05-Z0551",
+                    "qty_kg": 160,
+                    "flow_ready_min": 4920
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J06-Z0551",
+            "machine_id": "P1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "P1",
+                "occupation_start_min": 4960,
+                "intrinsic_setup_start_min": 4960,
+                "production_start_min": 4970,
+                "production_end_min": 5025,
+                "release_min": 5025,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0551",
+                    "qty_kg": 220,
+                    "flow_ready_min": 5050
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J07-Z0588",
+            "machine_id": "D1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "D1",
+                "occupation_start_min": 6360,
+                "intrinsic_setup_start_min": 6360,
+                "production_start_min": 6370,
+                "production_end_min": 6435,
+                "release_min": 6435,
+                "members": [
+                  {
+                    "operation_id": "J07-Z0588",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6455
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J08-Z0588",
+            "machine_id": "D1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "D1",
+                "occupation_start_min": 6435,
+                "intrinsic_setup_start_min": 6435,
+                "production_start_min": 6445,
+                "production_end_min": 6510,
+                "release_min": 6510,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0588",
+                    "qty_kg": 260,
+                    "flow_ready_min": 6530
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J09-Z0588",
+            "machine_id": "D1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "D1",
+                "occupation_start_min": 7945,
+                "intrinsic_setup_start_min": 7945,
+                "production_start_min": 7955,
+                "production_end_min": 8020,
+                "release_min": 8020,
+                "members": [
+                  {
+                    "operation_id": "J09-Z0588",
+                    "qty_kg": 150,
+                    "flow_ready_min": 8040
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J01-Z0557",
+                "qty_kg": 400
+              },
+              {
+                "operation_id": "J03-Z0557",
+                "qty_kg": 100
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 3740,
+                "intrinsic_setup_start_min": 3740,
+                "production_start_min": 3760,
+                "production_end_min": 4230,
+                "release_min": 4230,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0557",
+                    "qty_kg": 400,
+                    "flow_ready_min": 4290
+                  },
+                  {
+                    "operation_id": "J03-Z0557",
+                    "qty_kg": 100,
+                    "flow_ready_min": 4290
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 500,
+            "remaining_qty_kg": {
+              "J01-Z0557": 0,
+              "J03-Z0557": 140
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F2",
+            "members": [
+              {
+                "operation_id": "J02-Z0557",
+                "qty_kg": 300
+              },
+              {
+                "operation_id": "J03-Z0557",
+                "qty_kg": 140
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F2",
+                "occupation_start_min": 3740,
+                "intrinsic_setup_start_min": 3740,
+                "production_start_min": 3755,
+                "production_end_min": 4065,
+                "release_min": 4065,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0557",
+                    "qty_kg": 300,
+                    "flow_ready_min": 4125
+                  },
+                  {
+                    "operation_id": "J03-Z0557",
+                    "qty_kg": 140,
+                    "flow_ready_min": 4125
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 440,
+            "remaining_qty_kg": {
+              "J02-Z0557": 0,
+              "J03-Z0557": 0
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J04-Z0557",
+                "qty_kg": 180
+              },
+              {
+                "operation_id": "J05-Z0557",
+                "qty_kg": 160
+              },
+              {
+                "operation_id": "J06-Z0557",
+                "qty_kg": 160
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 5050,
+                "intrinsic_setup_start_min": 5050,
+                "production_start_min": 5070,
+                "production_end_min": 5340,
+                "release_min": 5340,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0557",
+                    "qty_kg": 180,
+                    "flow_ready_min": 5400
+                  },
+                  {
+                    "operation_id": "J05-Z0557",
+                    "qty_kg": 160,
+                    "flow_ready_min": 5400
+                  },
+                  {
+                    "operation_id": "J06-Z0557",
+                    "qty_kg": 160,
+                    "flow_ready_min": 5400
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 500,
+            "remaining_qty_kg": {
+              "J04-Z0557": 0,
+              "J05-Z0557": 0,
+              "J06-Z0557": 60
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J06-Z0557",
+                "qty_kg": 60
+              },
+              {
+                "operation_id": "J07-Z0557",
+                "qty_kg": 200
+              },
+              {
+                "operation_id": "J08-Z0557",
+                "qty_kg": 240
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 6530,
+                "intrinsic_setup_start_min": 6530,
+                "production_start_min": 6550,
+                "production_end_min": 6820,
+                "release_min": 6820,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0557",
+                    "qty_kg": 60,
+                    "flow_ready_min": 6880
+                  },
+                  {
+                    "operation_id": "J07-Z0557",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6880
+                  },
+                  {
+                    "operation_id": "J08-Z0557",
+                    "qty_kg": 240,
+                    "flow_ready_min": 6880
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 500,
+            "remaining_qty_kg": {
+              "J06-Z0557": 0,
+              "J07-Z0557": 0,
+              "J08-Z0557": 20
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F2",
+            "members": [
+              {
+                "operation_id": "J08-Z0557",
+                "qty_kg": 20
+              },
+              {
+                "operation_id": "J09-Z0557",
+                "qty_kg": 150
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F2",
+                "occupation_start_min": 8040,
+                "intrinsic_setup_start_min": 8040,
+                "production_start_min": 8055,
+                "production_end_min": 8365,
+                "release_min": 8365,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0557",
+                    "qty_kg": 20,
+                    "flow_ready_min": 8425
+                  },
+                  {
+                    "operation_id": "J09-Z0557",
+                    "qty_kg": 150,
+                    "flow_ready_min": 8425
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 170,
+            "remaining_qty_kg": {
+              "J08-Z0557": 0,
+              "J09-Z0557": 0
+            }
+          }
+        }
+      ],
+      "checks": [],
+      "reference": {
+        "complete": true,
+        "remaining_qty_kg": {}
+      },
+      "metrics": {
+        "wash_count": 2,
+        "change_count": 1,
+        "change_and_wash_min": 1320,
+        "max_wash_interval_min": 4775,
+        "wash_events": [
+          {
+            "machine_id": "S1",
+            "operation_id": "J02-Z0549",
+            "start_min": 2430,
+            "end_min": 3030,
+            "interval_min": 3630
+          },
+          {
+            "machine_id": "S2",
+            "operation_id": "J04-Z0549",
+            "start_min": 3975,
+            "end_min": 4575,
+            "interval_min": 4775
+          }
+        ],
+        "f1": 0.411,
+        "job_completion": {
+          "J01": {
+            "weighted_production_end_min": 4230.0,
+            "last_production_end_min": 4230,
+            "flow_ready_min": 4290
+          },
+          "J03": {
+            "weighted_production_end_min": 4133.75,
+            "last_production_end_min": 4230,
+            "flow_ready_min": 4290
+          },
+          "J02": {
+            "weighted_production_end_min": 4065.0,
+            "last_production_end_min": 4065,
+            "flow_ready_min": 4125
+          },
+          "J04": {
+            "weighted_production_end_min": 5340.0,
+            "last_production_end_min": 5340,
+            "flow_ready_min": 5400
+          },
+          "J05": {
+            "weighted_production_end_min": 5340.0,
+            "last_production_end_min": 5340,
+            "flow_ready_min": 5400
+          },
+          "J06": {
+            "weighted_production_end_min": 5743.636363636364,
+            "last_production_end_min": 6820,
+            "flow_ready_min": 6880
+          },
+          "J07": {
+            "weighted_production_end_min": 6820.0,
+            "last_production_end_min": 6820,
+            "flow_ready_min": 6880
+          },
+          "J08": {
+            "weighted_production_end_min": 6938.846153846154,
+            "last_production_end_min": 8365,
+            "flow_ready_min": 8425
+          },
+          "J09": {
+            "weighted_production_end_min": 8365.0,
+            "last_production_end_min": 8365,
+            "flow_ready_min": 8425
+          }
+        },
+        "f2": 50976.23251748252
+      }
+    },
+    {
+      "scenario_id": "interleaved_spray_sequence",
+      "steps": [
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J01",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 1515,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 0,
+                "intrinsic_setup_start_min": 0,
+                "production_start_min": 10,
+                "production_end_min": 1515,
+                "release_min": 1515,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0548",
+                    "qty_kg": 400,
+                    "flow_ready_min": 1515
+                  }
+                ],
+                "detection_start_min": 75,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 1515,
+                "intrinsic_setup_start_min": 1515,
+                "production_start_min": 1545,
+                "production_end_min": 1815,
+                "release_min": 1815,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0549",
+                    "qty_kg": 400,
+                    "flow_ready_min": 1815
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A01",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 11700,
+              "last_wash_end_min": -1200
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J03",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 1525,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 0,
+                "intrinsic_setup_start_min": 0,
+                "production_start_min": 5,
+                "production_end_min": 1525,
+                "release_min": 1525,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0548",
+                    "qty_kg": 240,
+                    "flow_ready_min": 1525
+                  }
+                ],
+                "detection_start_min": 85,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 1525,
+                "intrinsic_setup_start_min": 1525,
+                "production_start_min": 1545,
+                "production_end_min": 1845,
+                "release_min": 1845,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0549",
+                    "qty_kg": 240,
+                    "flow_ready_min": 1845
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B01",
+              "last_material_type": "B系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 740,
+              "last_wash_end_min": -800
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J04",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 3030,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "material_type_changed",
+              "coarse_to_fine"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 1515,
+                "intrinsic_setup_start_min": 1515,
+                "production_start_min": 1525,
+                "production_end_min": 3030,
+                "release_min": 3030,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0548",
+                    "qty_kg": 180,
+                    "flow_ready_min": 3030
+                  }
+                ],
+                "detection_start_min": 1590,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 2430,
+                "intrinsic_setup_start_min": 3030,
+                "production_start_min": 3060,
+                "production_end_min": 3330,
+                "release_min": 3330,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0549",
+                    "qty_kg": 180,
+                    "flow_ready_min": 3330
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B02",
+              "last_material_type": "B系",
+              "last_particle_grade": "fine",
+              "qty_since_wash_kg": 180,
+              "last_wash_end_min": 3030
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J05",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 3050,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "material_type_changed"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 1525,
+                "intrinsic_setup_start_min": 1525,
+                "production_start_min": 1530,
+                "production_end_min": 3050,
+                "release_min": 3050,
+                "members": [
+                  {
+                    "operation_id": "J05-Z0548",
+                    "qty_kg": 160,
+                    "flow_ready_min": 3050
+                  }
+                ],
+                "detection_start_min": 1610,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 2450,
+                "intrinsic_setup_start_min": 3050,
+                "production_start_min": 3070,
+                "production_end_min": 3370,
+                "release_min": 3370,
+                "members": [
+                  {
+                    "operation_id": "J05-Z0549",
+                    "qty_kg": 160,
+                    "flow_ready_min": 3370
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A02",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 160,
+              "last_wash_end_min": 3050
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J02",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 4545,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "material_type_changed"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 3030,
+                "intrinsic_setup_start_min": 3030,
+                "production_start_min": 3040,
+                "production_end_min": 4545,
+                "release_min": 4545,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0548",
+                    "qty_kg": 300,
+                    "flow_ready_min": 4545
+                  }
+                ],
+                "detection_start_min": 3105,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 3945,
+                "intrinsic_setup_start_min": 4545,
+                "production_start_min": 4575,
+                "production_end_min": 4845,
+                "release_min": 4845,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0549",
+                    "qty_kg": 300,
+                    "flow_ready_min": 4845
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A01",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 300,
+              "last_wash_end_min": 4545
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J06",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 4575,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "material_type_changed"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 3050,
+                "intrinsic_setup_start_min": 3050,
+                "production_start_min": 3055,
+                "production_end_min": 4575,
+                "release_min": 4575,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0548",
+                    "qty_kg": 220,
+                    "flow_ready_min": 4575
+                  }
+                ],
+                "detection_start_min": 3135,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 3975,
+                "intrinsic_setup_start_min": 4575,
+                "production_start_min": 4595,
+                "production_end_min": 4895,
+                "release_min": 4895,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0549",
+                    "qty_kg": 220,
+                    "flow_ready_min": 4895
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B01",
+              "last_material_type": "B系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 220,
+              "last_wash_end_min": 4575
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J07",
+            "ball_machine_id": "B1",
+            "spray_machine_id": "S1"
+          },
+          "expected": {
+            "anchor_min": 6060,
+            "pretreatment": "change",
+            "pretreatment_work_min": 120,
+            "pretreatment_causes": [
+              "material_code_changed"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B1",
+                "occupation_start_min": 4545,
+                "intrinsic_setup_start_min": 4545,
+                "production_start_min": 4555,
+                "production_end_min": 6060,
+                "release_min": 6060,
+                "members": [
+                  {
+                    "operation_id": "J07-Z0548",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6060
+                  }
+                ],
+                "detection_start_min": 4620,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S1",
+                "occupation_start_min": 5940,
+                "intrinsic_setup_start_min": 6060,
+                "production_start_min": 6090,
+                "production_end_min": 6360,
+                "release_min": 6360,
+                "members": [
+                  {
+                    "operation_id": "J07-Z0549",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6360
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "A02",
+              "last_material_type": "A系",
+              "last_particle_grade": "coarse",
+              "qty_since_wash_kg": 500,
+              "last_wash_end_min": 4545
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J08",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 6100,
+            "pretreatment": "wash",
+            "pretreatment_work_min": 600,
+            "pretreatment_causes": [
+              "coarse_to_fine"
+            ],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 4575,
+                "intrinsic_setup_start_min": 4575,
+                "production_start_min": 4580,
+                "production_end_min": 6100,
+                "release_min": 6100,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0548",
+                    "qty_kg": 260,
+                    "flow_ready_min": 6100
+                  }
+                ],
+                "detection_start_min": 4660,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 5500,
+                "intrinsic_setup_start_min": 6100,
+                "production_start_min": 6120,
+                "production_end_min": 6420,
+                "release_min": 6420,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0549",
+                    "qty_kg": 260,
+                    "flow_ready_min": 6420
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B02",
+              "last_material_type": "B系",
+              "last_particle_grade": "fine",
+              "qty_since_wash_kg": 260,
+              "last_wash_end_min": 6100
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "joint",
+            "job_id": "J09",
+            "ball_machine_id": "B2",
+            "spray_machine_id": "S2"
+          },
+          "expected": {
+            "anchor_min": 7625,
+            "pretreatment": "none",
+            "pretreatment_work_min": 0,
+            "pretreatment_causes": [],
+            "tasks": [
+              {
+                "machine_id": "B2",
+                "occupation_start_min": 6100,
+                "intrinsic_setup_start_min": 6100,
+                "production_start_min": 6105,
+                "production_end_min": 7625,
+                "release_min": 7625,
+                "members": [
+                  {
+                    "operation_id": "J09-Z0548",
+                    "qty_kg": 150,
+                    "flow_ready_min": 7625
+                  }
+                ],
+                "detection_start_min": 6185,
+                "detection_work_min": 1440
+              },
+              {
+                "machine_id": "S2",
+                "occupation_start_min": 7625,
+                "intrinsic_setup_start_min": 7625,
+                "production_start_min": 7645,
+                "production_end_min": 7945,
+                "release_min": 7945,
+                "members": [
+                  {
+                    "operation_id": "J09-Z0549",
+                    "qty_kg": 150,
+                    "flow_ready_min": 7945
+                  }
+                ]
+              }
+            ],
+            "spray_state_after": {
+              "last_material_code": "B02",
+              "last_material_type": "B系",
+              "last_particle_grade": "fine",
+              "qty_since_wash_kg": 410,
+              "last_wash_end_min": 6100
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0706",
+            "machine_id": "G1",
+            "members": [
+              {
+                "operation_id": "J01-Z0706",
+                "qty_kg": 400
+              },
+              {
+                "operation_id": "J02-Z0706",
+                "qty_kg": 200
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "G1",
+                "occupation_start_min": 4845,
+                "intrinsic_setup_start_min": 4845,
+                "production_start_min": 4865,
+                "production_end_min": 4965,
+                "release_min": 5025,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0706",
+                    "qty_kg": 400,
+                    "flow_ready_min": 5025
+                  },
+                  {
+                    "operation_id": "J02-Z0706",
+                    "qty_kg": 200,
+                    "flow_ready_min": 5025
+                  }
+                ],
+                "transport_work_min": 60
+              }
+            ],
+            "batch_qty_kg": 600,
+            "remaining_qty_kg": {
+              "J01-Z0706": 0,
+              "J02-Z0706": 100
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0706",
+            "machine_id": "G2",
+            "members": [
+              {
+                "operation_id": "J02-Z0706",
+                "qty_kg": 100
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "G2",
+                "occupation_start_min": 4845,
+                "intrinsic_setup_start_min": 4845,
+                "production_start_min": 4870,
+                "production_end_min": 4995,
+                "release_min": 5015,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0706",
+                    "qty_kg": 100,
+                    "flow_ready_min": 5015
+                  }
+                ],
+                "transport_work_min": 20
+              }
+            ],
+            "batch_qty_kg": 100,
+            "remaining_qty_kg": {
+              "J02-Z0706": 0
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0706",
+            "machine_id": "G1",
+            "members": [
+              {
+                "operation_id": "J03-Z0706",
+                "qty_kg": 240
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "G1",
+                "occupation_start_min": 5025,
+                "intrinsic_setup_start_min": 5025,
+                "production_start_min": 5045,
+                "production_end_min": 5145,
+                "release_min": 5175,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0706",
+                    "qty_kg": 240,
+                    "flow_ready_min": 5175
+                  }
+                ],
+                "transport_work_min": 30
+              }
+            ],
+            "batch_qty_kg": 240,
+            "remaining_qty_kg": {
+              "J03-Z0706": 0
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J01-Z0553",
+            "machine_id": "X1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "X1",
+                "occupation_start_min": 5025,
+                "intrinsic_setup_start_min": 5025,
+                "production_start_min": 5035,
+                "production_end_min": 5090,
+                "release_min": 5090,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0553",
+                    "qty_kg": 400,
+                    "flow_ready_min": 5105
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J02-Z0553",
+            "machine_id": "X1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "X1",
+                "occupation_start_min": 5090,
+                "intrinsic_setup_start_min": 5090,
+                "production_start_min": 5100,
+                "production_end_min": 5155,
+                "release_min": 5155,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0553",
+                    "qty_kg": 300,
+                    "flow_ready_min": 5170
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J03-Z0553",
+            "machine_id": "X1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "X1",
+                "occupation_start_min": 5175,
+                "intrinsic_setup_start_min": 5175,
+                "production_start_min": 5185,
+                "production_end_min": 5240,
+                "release_min": 5240,
+                "members": [
+                  {
+                    "operation_id": "J03-Z0553",
+                    "qty_kg": 240,
+                    "flow_ready_min": 5255
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J04-Z0551",
+            "machine_id": "P1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "P1",
+                "occupation_start_min": 3330,
+                "intrinsic_setup_start_min": 3330,
+                "production_start_min": 3340,
+                "production_end_min": 3395,
+                "release_min": 3395,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0551",
+                    "qty_kg": 180,
+                    "flow_ready_min": 3420
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J05-Z0551",
+            "machine_id": "P2"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "P2",
+                "occupation_start_min": 4050,
+                "intrinsic_setup_start_min": 4050,
+                "production_start_min": 4055,
+                "production_end_min": 4100,
+                "release_min": 4100,
+                "members": [
+                  {
+                    "operation_id": "J05-Z0551",
+                    "qty_kg": 160,
+                    "flow_ready_min": 4125
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J06-Z0551",
+            "machine_id": "P1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "P1",
+                "occupation_start_min": 4895,
+                "intrinsic_setup_start_min": 4895,
+                "production_start_min": 4905,
+                "production_end_min": 4960,
+                "release_min": 4960,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0551",
+                    "qty_kg": 220,
+                    "flow_ready_min": 4985
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J07-Z0588",
+            "machine_id": "D1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "D1",
+                "occupation_start_min": 6360,
+                "intrinsic_setup_start_min": 6360,
+                "production_start_min": 6370,
+                "production_end_min": 6435,
+                "release_min": 6435,
+                "members": [
+                  {
+                    "operation_id": "J07-Z0588",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6455
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J08-Z0588",
+            "machine_id": "D1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "D1",
+                "occupation_start_min": 6435,
+                "intrinsic_setup_start_min": 6435,
+                "production_start_min": 6445,
+                "production_end_min": 6510,
+                "release_min": 6510,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0588",
+                    "qty_kg": 260,
+                    "flow_ready_min": 6530
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "regular",
+            "operation_id": "J09-Z0588",
+            "machine_id": "D1"
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "D1",
+                "occupation_start_min": 7945,
+                "intrinsic_setup_start_min": 7945,
+                "production_start_min": 7955,
+                "production_end_min": 8020,
+                "release_min": 8020,
+                "members": [
+                  {
+                    "operation_id": "J09-Z0588",
+                    "qty_kg": 150,
+                    "flow_ready_min": 8040
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J01-Z0557",
+                "qty_kg": 400
+              },
+              {
+                "operation_id": "J03-Z0557",
+                "qty_kg": 100
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 5255,
+                "intrinsic_setup_start_min": 5255,
+                "production_start_min": 5275,
+                "production_end_min": 5545,
+                "release_min": 5545,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0557",
+                    "qty_kg": 400,
+                    "flow_ready_min": 5605
+                  },
+                  {
+                    "operation_id": "J03-Z0557",
+                    "qty_kg": 100,
+                    "flow_ready_min": 5605
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 500,
+            "remaining_qty_kg": {
+              "J01-Z0557": 0,
+              "J03-Z0557": 140
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F2",
+            "members": [
+              {
+                "operation_id": "J02-Z0557",
+                "qty_kg": 300
+              },
+              {
+                "operation_id": "J03-Z0557",
+                "qty_kg": 140
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F2",
+                "occupation_start_min": 5255,
+                "intrinsic_setup_start_min": 5255,
+                "production_start_min": 5270,
+                "production_end_min": 5580,
+                "release_min": 5580,
+                "members": [
+                  {
+                    "operation_id": "J02-Z0557",
+                    "qty_kg": 300,
+                    "flow_ready_min": 5640
+                  },
+                  {
+                    "operation_id": "J03-Z0557",
+                    "qty_kg": 140,
+                    "flow_ready_min": 5640
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 440,
+            "remaining_qty_kg": {
+              "J02-Z0557": 0,
+              "J03-Z0557": 0
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J04-Z0557",
+                "qty_kg": 180
+              },
+              {
+                "operation_id": "J05-Z0557",
+                "qty_kg": 160
+              },
+              {
+                "operation_id": "J06-Z0557",
+                "qty_kg": 160
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 5545,
+                "intrinsic_setup_start_min": 5545,
+                "production_start_min": 5565,
+                "production_end_min": 5835,
+                "release_min": 5835,
+                "members": [
+                  {
+                    "operation_id": "J04-Z0557",
+                    "qty_kg": 180,
+                    "flow_ready_min": 5895
+                  },
+                  {
+                    "operation_id": "J05-Z0557",
+                    "qty_kg": 160,
+                    "flow_ready_min": 5895
+                  },
+                  {
+                    "operation_id": "J06-Z0557",
+                    "qty_kg": 160,
+                    "flow_ready_min": 5895
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 500,
+            "remaining_qty_kg": {
+              "J04-Z0557": 0,
+              "J05-Z0557": 0,
+              "J06-Z0557": 60
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J06-Z0557",
+                "qty_kg": 60
+              },
+              {
+                "operation_id": "J07-Z0557",
+                "qty_kg": 200
+              },
+              {
+                "operation_id": "J08-Z0557",
+                "qty_kg": 240
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 6530,
+                "intrinsic_setup_start_min": 6530,
+                "production_start_min": 6550,
+                "production_end_min": 6820,
+                "release_min": 6820,
+                "members": [
+                  {
+                    "operation_id": "J06-Z0557",
+                    "qty_kg": 60,
+                    "flow_ready_min": 6880
+                  },
+                  {
+                    "operation_id": "J07-Z0557",
+                    "qty_kg": 200,
+                    "flow_ready_min": 6880
+                  },
+                  {
+                    "operation_id": "J08-Z0557",
+                    "qty_kg": 240,
+                    "flow_ready_min": 6880
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 500,
+            "remaining_qty_kg": {
+              "J06-Z0557": 0,
+              "J07-Z0557": 0,
+              "J08-Z0557": 20
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F2",
+            "members": [
+              {
+                "operation_id": "J08-Z0557",
+                "qty_kg": 20
+              },
+              {
+                "operation_id": "J09-Z0557",
+                "qty_kg": 150
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F2",
+                "occupation_start_min": 8040,
+                "intrinsic_setup_start_min": 8040,
+                "production_start_min": 8055,
+                "production_end_min": 8365,
+                "release_min": 8365,
+                "members": [
+                  {
+                    "operation_id": "J08-Z0557",
+                    "qty_kg": 20,
+                    "flow_ready_min": 8425
+                  },
+                  {
+                    "operation_id": "J09-Z0557",
+                    "qty_kg": 150,
+                    "flow_ready_min": 8425
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 170,
+            "remaining_qty_kg": {
+              "J08-Z0557": 0,
+              "J09-Z0557": 0
+            }
+          }
+        }
+      ],
+      "checks": [],
+      "reference": {
+        "complete": true,
+        "remaining_qty_kg": {}
+      },
+      "metrics": {
+        "wash_count": 5,
+        "change_count": 1,
+        "change_and_wash_min": 3120,
+        "max_wash_interval_min": 3630,
+        "wash_events": [
+          {
+            "machine_id": "S1",
+            "operation_id": "J04-Z0549",
+            "start_min": 2430,
+            "end_min": 3030,
+            "interval_min": 3630
+          },
+          {
+            "machine_id": "S2",
+            "operation_id": "J05-Z0549",
+            "start_min": 2450,
+            "end_min": 3050,
+            "interval_min": 3250
+          },
+          {
+            "machine_id": "S1",
+            "operation_id": "J02-Z0549",
+            "start_min": 3945,
+            "end_min": 4545,
+            "interval_min": 915
+          },
+          {
+            "machine_id": "S2",
+            "operation_id": "J06-Z0549",
+            "start_min": 3975,
+            "end_min": 4575,
+            "interval_min": 925
+          },
+          {
+            "machine_id": "S2",
+            "operation_id": "J08-Z0549",
+            "start_min": 5500,
+            "end_min": 6100,
+            "interval_min": 925
+          }
+        ],
+        "f1": 0.6652,
+        "job_completion": {
+          "J01": {
+            "weighted_production_end_min": 5545.0,
+            "last_production_end_min": 5545,
+            "flow_ready_min": 5605
+          },
+          "J03": {
+            "weighted_production_end_min": 5565.416666666667,
+            "last_production_end_min": 5580,
+            "flow_ready_min": 5640
+          },
+          "J02": {
+            "weighted_production_end_min": 5580.0,
+            "last_production_end_min": 5580,
+            "flow_ready_min": 5640
+          },
+          "J04": {
+            "weighted_production_end_min": 5835.0,
+            "last_production_end_min": 5835,
+            "flow_ready_min": 5895
+          },
+          "J05": {
+            "weighted_production_end_min": 5835.0,
+            "last_production_end_min": 5835,
+            "flow_ready_min": 5895
+          },
+          "J06": {
+            "weighted_production_end_min": 6103.636363636364,
+            "last_production_end_min": 6820,
+            "flow_ready_min": 6880
+          },
+          "J07": {
+            "weighted_production_end_min": 6820.0,
+            "last_production_end_min": 6820,
+            "flow_ready_min": 6880
+          },
+          "J08": {
+            "weighted_production_end_min": 6938.846153846154,
+            "last_production_end_min": 8365,
+            "flow_ready_min": 8425
+          },
+          "J09": {
+            "weighted_production_end_min": 8365.0,
+            "last_production_end_min": 8365,
+            "flow_ready_min": 8425
+          }
+        },
+        "f2": 56587.89918414919
+      }
+    }
+  ],
+  "lexicographic_comparison": {
+    "metric_order": [
+      "f1",
+      "f2"
+    ],
+    "preferred_scenario_id": "grouped_spray_sequence",
+    "compared_scenario_ids": [
+      "grouped_spray_sequence",
+      "interleaved_spray_sequence"
+    ]
+  }
+}

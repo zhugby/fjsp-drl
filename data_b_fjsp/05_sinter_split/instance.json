@@ -1,0 +1,130 @@
+{
+  "instance_config": [
+    {
+      "instance_id": "05_sinter_split",
+      "name": "烧结重量容量与末道加权完工",
+      "schedule_start": "2026-01-05T08:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "horizon_min": 20000,
+      "weight_step_kg": 1,
+      "rule_version": "demo_v1",
+      "rules": {
+        "ball_detection_min": 1440,
+        "ball_detection_clock": "work_calendar",
+        "spray_first_start_enabled": false,
+        "spray_first_start_min": 120,
+        "spray_change_min": 120,
+        "spray_wash_min": 600,
+        "spray_wash_threshold_kg": 12000,
+        "spray_pretreatment_waits_for_material": false,
+        "mixing_transport_step_kg": 120,
+        "mixing_transport_step_min": 10,
+        "mixing_transport_base_min": 10
+      },
+      "objective": {
+        "alpha": 0.6,
+        "beta": 0.4,
+        "k1": 3600,
+        "k2": 10000
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "J01",
+      "route_code": "press",
+      "material_code": "A01",
+      "product_name": "标准坯料",
+      "material_type": "A系",
+      "particle_grade": "coarse"
+    }
+  ],
+  "operations": [
+    {
+      "operation_id": "J01-Z0548",
+      "job_id": "J01",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "job_id": "J01",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0551",
+      "job_id": "J01",
+      "seq_no": 3,
+      "operation_code": "Z0551",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0557",
+      "job_id": "J01",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    }
+  ],
+  "machines": [
+    {
+      "machine_id": "F1",
+      "machine_name": "烧结炉 F1",
+      "machine_type": "sintering_furnace",
+      "batch_capacity_kg": 300
+    }
+  ],
+  "operation_machine_options": [
+    {
+      "operation_id": "J01-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 280
+    }
+  ],
+  "machine_calendars": [
+    {
+      "machine_id": "F1",
+      "start_min": 0,
+      "end_min": 1000
+    },
+    {
+      "machine_id": "F1",
+      "start_min": 1100,
+      "end_min": 20000
+    }
+  ],
+  "machine_initial_states": [
+    {
+      "machine_id": "F1",
+      "available_min": 0
+    }
+  ],
+  "operation_initial_states": [
+    {
+      "operation_id": "J01-Z0548",
+      "status": "inventory_covered",
+      "flow_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "status": "inventory_covered",
+      "flow_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0551",
+      "status": "inventory_covered",
+      "flow_ready_min": 700
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "instance_id": "05_sinter_split",
+  "scenarios": [
+    {
+      "scenario_id": "sinter_split",
+      "steps": [
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J01-Z0557",
+                "qty_kg": 300
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 700,
+                "intrinsic_setup_start_min": 700,
+                "production_start_min": 720,
+                "production_end_min": 1000,
+                "release_min": 1000,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0557",
+                    "qty_kg": 300,
+                    "flow_ready_min": 1060
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 300,
+            "remaining_qty_kg": {
+              "J01-Z0557": 100
+            }
+          }
+        },
+        {
+          "action": {
+            "type": "batch",
+            "operation_code": "Z0557",
+            "machine_id": "F1",
+            "members": [
+              {
+                "operation_id": "J01-Z0557",
+                "qty_kg": 100
+              }
+            ]
+          },
+          "expected": {
+            "tasks": [
+              {
+                "machine_id": "F1",
+                "occupation_start_min": 1100,
+                "intrinsic_setup_start_min": 1100,
+                "production_start_min": 1120,
+                "production_end_min": 1400,
+                "release_min": 1400,
+                "members": [
+                  {
+                    "operation_id": "J01-Z0557",
+                    "qty_kg": 100,
+                    "flow_ready_min": 1460
+                  }
+                ]
+              }
+            ],
+            "batch_qty_kg": 100,
+            "remaining_qty_kg": {
+              "J01-Z0557": 0
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "after_steps": 0,
+          "action": {
+            "type": "batch",
+            "machine_id": "F1",
+            "operation_code": "Z0557",
+            "members": [
+              {
+                "operation_id": "J01-Z0557",
+                "qty_kg": 301
+              }
+            ]
+          },
+          "expected": {
+            "feasible": false,
+            "reason": "batch_capacity_exceeded",
+            "batch_qty_kg": 301,
+            "capacity_kg": 300
+          }
+        }
+      ],
+      "reference": {
+        "complete": true,
+        "remaining_qty_kg": {}
+      },
+      "metrics": {
+        "wash_count": 0,
+        "change_count": 0,
+        "change_and_wash_min": 0,
+        "max_wash_interval_min": 0,
+        "wash_events": [],
+        "f1": 0.0,
+        "job_completion": {
+          "J01": {
+            "weighted_production_end_min": 1100.0,
+            "last_production_end_min": 1400,
+            "flow_ready_min": 1460
+          }
+        },
+        "f2": 1100.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,1266 @@
+{
+  "instance_config": [
+    {
+      "instance_id": "07_mixed_routes",
+      "name": "三路线并行设备与拆合批综合案例",
+      "schedule_start": "2026-01-05T08:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "horizon_min": 20000,
+      "weight_step_kg": 1,
+      "rule_version": "demo_v1",
+      "rules": {
+        "ball_detection_min": 1440,
+        "ball_detection_clock": "work_calendar",
+        "spray_first_start_enabled": false,
+        "spray_first_start_min": 120,
+        "spray_change_min": 120,
+        "spray_wash_min": 600,
+        "spray_wash_threshold_kg": 12000,
+        "spray_pretreatment_waits_for_material": false,
+        "mixing_transport_step_kg": 120,
+        "mixing_transport_step_min": 10,
+        "mixing_transport_base_min": 10
+      },
+      "objective": {
+        "alpha": 0.6,
+        "beta": 0.4,
+        "k1": 3600,
+        "k2": 10000
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "J01",
+      "route_code": "extrusion",
+      "material_code": "A01",
+      "product_name": "长棒",
+      "material_type": "A系",
+      "particle_grade": "coarse"
+    },
+    {
+      "job_id": "J02",
+      "route_code": "extrusion",
+      "material_code": "A01",
+      "product_name": "长棒",
+      "material_type": "A系",
+      "particle_grade": "coarse"
+    },
+    {
+      "job_id": "J03",
+      "route_code": "extrusion",
+      "material_code": "B01",
+      "product_name": "短棒",
+      "material_type": "B系",
+      "particle_grade": "coarse"
+    },
+    {
+      "job_id": "J04",
+      "route_code": "press",
+      "material_code": "B02",
+      "product_name": "长棒",
+      "material_type": "B系",
+      "particle_grade": "fine"
+    },
+    {
+      "job_id": "J05",
+      "route_code": "press",
+      "material_code": "A02",
+      "product_name": "长棒",
+      "material_type": "A系",
+      "particle_grade": "coarse"
+    },
+    {
+      "job_id": "J06",
+      "route_code": "press",
+      "material_code": "B01",
+      "product_name": "长棒",
+      "material_type": "B系",
+      "particle_grade": "coarse"
+    },
+    {
+      "job_id": "J07",
+      "route_code": "dry_bag",
+      "material_code": "A02",
+      "product_name": "长棒",
+      "material_type": "A系",
+      "particle_grade": "coarse"
+    },
+    {
+      "job_id": "J08",
+      "route_code": "dry_bag",
+      "material_code": "B02",
+      "product_name": "长棒",
+      "material_type": "B系",
+      "particle_grade": "fine"
+    },
+    {
+      "job_id": "J09",
+      "route_code": "dry_bag",
+      "material_code": "B02",
+      "product_name": "长棒",
+      "material_type": "B系",
+      "particle_grade": "fine"
+    }
+  ],
+  "operations": [
+    {
+      "operation_id": "J01-Z0548",
+      "job_id": "J01",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "job_id": "J01",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0706",
+      "job_id": "J01",
+      "seq_no": 3,
+      "operation_code": "Z0706",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0553",
+      "job_id": "J01",
+      "seq_no": 4,
+      "operation_code": "Z0553",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J01-Z0557",
+      "job_id": "J01",
+      "seq_no": 5,
+      "operation_code": "Z0557",
+      "required_qty_kg": 400,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J02-Z0548",
+      "job_id": "J02",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 300,
+      "material_ready_min": 40
+    },
+    {
+      "operation_id": "J02-Z0549",
+      "job_id": "J02",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 300,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J02-Z0706",
+      "job_id": "J02",
+      "seq_no": 3,
+      "operation_code": "Z0706",
+      "required_qty_kg": 300,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J02-Z0553",
+      "job_id": "J02",
+      "seq_no": 4,
+      "operation_code": "Z0553",
+      "required_qty_kg": 300,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J02-Z0557",
+      "job_id": "J02",
+      "seq_no": 5,
+      "operation_code": "Z0557",
+      "required_qty_kg": 300,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J03-Z0548",
+      "job_id": "J03",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 240,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J03-Z0549",
+      "job_id": "J03",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 240,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J03-Z0706",
+      "job_id": "J03",
+      "seq_no": 3,
+      "operation_code": "Z0706",
+      "required_qty_kg": 240,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J03-Z0553",
+      "job_id": "J03",
+      "seq_no": 4,
+      "operation_code": "Z0553",
+      "required_qty_kg": 240,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J03-Z0557",
+      "job_id": "J03",
+      "seq_no": 5,
+      "operation_code": "Z0557",
+      "required_qty_kg": 240,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J04-Z0548",
+      "job_id": "J04",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 180,
+      "material_ready_min": 30
+    },
+    {
+      "operation_id": "J04-Z0549",
+      "job_id": "J04",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 180,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J04-Z0551",
+      "job_id": "J04",
+      "seq_no": 3,
+      "operation_code": "Z0551",
+      "required_qty_kg": 180,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J04-Z0557",
+      "job_id": "J04",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 180,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J05-Z0548",
+      "job_id": "J05",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 160,
+      "material_ready_min": 10
+    },
+    {
+      "operation_id": "J05-Z0549",
+      "job_id": "J05",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 160,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J05-Z0551",
+      "job_id": "J05",
+      "seq_no": 3,
+      "operation_code": "Z0551",
+      "required_qty_kg": 160,
+      "material_ready_min": 4050
+    },
+    {
+      "operation_id": "J05-Z0557",
+      "job_id": "J05",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 160,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J06-Z0548",
+      "job_id": "J06",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 220,
+      "material_ready_min": 75
+    },
+    {
+      "operation_id": "J06-Z0549",
+      "job_id": "J06",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 220,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J06-Z0551",
+      "job_id": "J06",
+      "seq_no": 3,
+      "operation_code": "Z0551",
+      "required_qty_kg": 220,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J06-Z0557",
+      "job_id": "J06",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 220,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J07-Z0548",
+      "job_id": "J07",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 200,
+      "material_ready_min": 50
+    },
+    {
+      "operation_id": "J07-Z0549",
+      "job_id": "J07",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 200,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J07-Z0588",
+      "job_id": "J07",
+      "seq_no": 3,
+      "operation_code": "Z0588",
+      "required_qty_kg": 200,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J07-Z0557",
+      "job_id": "J07",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 200,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J08-Z0548",
+      "job_id": "J08",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 260,
+      "material_ready_min": 25
+    },
+    {
+      "operation_id": "J08-Z0549",
+      "job_id": "J08",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 260,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J08-Z0588",
+      "job_id": "J08",
+      "seq_no": 3,
+      "operation_code": "Z0588",
+      "required_qty_kg": 260,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J08-Z0557",
+      "job_id": "J08",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 260,
+      "material_ready_min": 5400
+    },
+    {
+      "operation_id": "J09-Z0548",
+      "job_id": "J09",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 150,
+      "material_ready_min": 100
+    },
+    {
+      "operation_id": "J09-Z0549",
+      "job_id": "J09",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 150,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J09-Z0588",
+      "job_id": "J09",
+      "seq_no": 3,
+      "operation_code": "Z0588",
+      "required_qty_kg": 150,
+      "material_ready_min": 0
+    },
+    {
+      "operation_id": "J09-Z0557",
+      "job_id": "J09",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 150,
+      "material_ready_min": 0
+    }
+  ],
+  "machines": [
+    {
+      "machine_id": "B1",
+      "machine_name": "球磨机 B1",
+      "machine_type": "ball_mill"
+    },
+    {
+      "machine_id": "B2",
+      "machine_name": "球磨机 B2",
+      "machine_type": "ball_mill"
+    },
+    {
+      "machine_id": "S1",
+      "machine_name": "喷雾塔 S1",
+      "machine_type": "spray_dryer"
+    },
+    {
+      "machine_id": "S2",
+      "machine_name": "喷雾塔 S2",
+      "machine_type": "spray_dryer"
+    },
+    {
+      "machine_id": "P1",
+      "machine_name": "压机 P1",
+      "machine_type": "press"
+    },
+    {
+      "machine_id": "P2",
+      "machine_name": "压机 P2",
+      "machine_type": "press"
+    },
+    {
+      "machine_id": "D1",
+      "machine_name": "干袋成型机 D1",
+      "machine_type": "dry_bag"
+    },
+    {
+      "machine_id": "G1",
+      "machine_name": "拌胶机 G1",
+      "machine_type": "rubber_mixer",
+      "batch_capacity_kg": 600
+    },
+    {
+      "machine_id": "G2",
+      "machine_name": "拌胶机 G2",
+      "machine_type": "rubber_mixer",
+      "batch_capacity_kg": 300
+    },
+    {
+      "machine_id": "X1",
+      "machine_name": "挤压机 X1",
+      "machine_type": "extruder"
+    },
+    {
+      "machine_id": "F1",
+      "machine_name": "烧结炉 F1",
+      "machine_type": "sintering_furnace",
+      "batch_capacity_kg": 500
+    },
+    {
+      "machine_id": "F2",
+      "machine_name": "烧结炉 F2",
+      "machine_type": "sintering_furnace",
+      "batch_capacity_kg": 450
+    }
+  ],
+  "operation_machine_options": [
+    {
+      "operation_id": "J01-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J01-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J01-Z0706",
+      "machine_id": "G1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 100
+    },
+    {
+      "operation_id": "J01-Z0706",
+      "machine_id": "G2",
+      "intrinsic_setup_min": 25,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 125
+    },
+    {
+      "operation_id": "J01-Z0553",
+      "machine_id": "X1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 15,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 55
+    },
+    {
+      "operation_id": "J01-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J01-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J02-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J02-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J02-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J02-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J02-Z0706",
+      "machine_id": "G1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 100
+    },
+    {
+      "operation_id": "J02-Z0706",
+      "machine_id": "G2",
+      "intrinsic_setup_min": 25,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 125
+    },
+    {
+      "operation_id": "J02-Z0553",
+      "machine_id": "X1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 15,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 55
+    },
+    {
+      "operation_id": "J02-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J02-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J03-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J03-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J03-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J03-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J03-Z0706",
+      "machine_id": "G1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 100
+    },
+    {
+      "operation_id": "J03-Z0706",
+      "machine_id": "G2",
+      "intrinsic_setup_min": 25,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 125
+    },
+    {
+      "operation_id": "J03-Z0553",
+      "machine_id": "X1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 15,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 55
+    },
+    {
+      "operation_id": "J03-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J03-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J04-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J04-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J04-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J04-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J04-Z0551",
+      "machine_id": "P1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 25,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 55
+    },
+    {
+      "operation_id": "J04-Z0551",
+      "machine_id": "P2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 25,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 45
+    },
+    {
+      "operation_id": "J04-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J04-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J05-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J05-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J05-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J05-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J05-Z0551",
+      "machine_id": "P1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 25,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 55
+    },
+    {
+      "operation_id": "J05-Z0551",
+      "machine_id": "P2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 25,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 45
+    },
+    {
+      "operation_id": "J05-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J05-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J06-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J06-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J06-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J06-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J06-Z0551",
+      "machine_id": "P1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 25,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 55
+    },
+    {
+      "operation_id": "J06-Z0551",
+      "machine_id": "P2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 25,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 45
+    },
+    {
+      "operation_id": "J06-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J06-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J07-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J07-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J07-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J07-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J07-Z0588",
+      "machine_id": "D1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 20,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J07-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J07-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J08-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J08-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J08-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J08-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J08-Z0588",
+      "machine_id": "D1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 20,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J08-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J08-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    },
+    {
+      "operation_id": "J09-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J09-Z0548",
+      "machine_id": "B2",
+      "intrinsic_setup_min": 5,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 80
+    },
+    {
+      "operation_id": "J09-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J09-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 300
+    },
+    {
+      "operation_id": "J09-Z0588",
+      "machine_id": "D1",
+      "intrinsic_setup_min": 10,
+      "processing_mode": "fixed",
+      "post_process_min": 20,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 65
+    },
+    {
+      "operation_id": "J09-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 20,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 270
+    },
+    {
+      "operation_id": "J09-Z0557",
+      "machine_id": "F2",
+      "intrinsic_setup_min": 15,
+      "processing_mode": "fixed",
+      "post_process_min": 60,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 310
+    }
+  ],
+  "machine_calendars": [
+    {
+      "machine_id": "B1",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "B2",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "S1",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "S2",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "P1",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "P2",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "D1",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "G1",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "G2",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "X1",
+      "start_min": 0,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "F1",
+      "start_min": 0,
+      "end_min": 3800
+    },
+    {
+      "machine_id": "F1",
+      "start_min": 4000,
+      "end_min": 20000
+    },
+    {
+      "machine_id": "F2",
+      "start_min": 0,
+      "end_min": 20000
+    }
+  ],
+  "machine_initial_states": [
+    {
+      "machine_id": "B1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "B2",
+      "available_min": 0
+    },
+    {
+      "machine_id": "S1",
+      "available_min": 0,
+      "last_material_code": "A01",
+      "last_material_type": "A系",
+      "last_particle_grade": "coarse",
+      "qty_since_wash_kg": 11300,
+      "last_wash_end_min": -1200,
+      "is_clean_start": false
+    },
+    {
+      "machine_id": "S2",
+      "available_min": 0,
+      "last_material_code": "B01",
+      "last_material_type": "B系",
+      "last_particle_grade": "coarse",
+      "qty_since_wash_kg": 500,
+      "last_wash_end_min": -800,
+      "is_clean_start": false
+    },
+    {
+      "machine_id": "P1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "P2",
+      "available_min": 0
+    },
+    {
+      "machine_id": "D1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "G1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "G2",
+      "available_min": 0
+    },
+    {
+      "machine_id": "X1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "F1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "F2",
+      "available_min": 0
+    }
+  ],
+  "operation_initial_states": []
+}

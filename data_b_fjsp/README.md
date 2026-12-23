@@ -1,0 +1,323 @@
+# 业务柔性作业车间排程 Demo 数据
+
+本目录包含 7 个案例。每个子目录中的 `instance.json` 提供 8 张输入表，`expected.json` 提供固定动作下的参考排程、试排检查和目标指标。同一实例可有多个参考场景，每个场景从该实例的初始状态独立开始。
+
+数据采用技术方案的首版范围。常规工序整单加工，球磨与喷雾联合排时，拌胶和烧结支持拆分、跨工单合批。拌胶采用同品名和重量容量约束，烧结采用有效重量容量约束。直径极差、烧结兼容组、料号种数和炉槽整层规则留待后续扩展。当前文件用于业务模型开发与验收，仓库现有 `.fjs` 加载器尚未接入此格式。
+
+## 单位、关联与时间口径
+
+- 重量单位为 kg，时长和相对时刻单位为分钟。所有实例的重量最小单位为 1 kg。
+- `schedule_start` 是相对时刻 0 的业务日期，`timezone` 固定日期转换的时区。负数表示排程起点以前的历史时刻，历史洗塔结束和库存流转时间可以为负数。
+- 日历窗口、设备占用区间采用左闭右开区间 `[start, end)`，允许前一任务释放时刻与后一任务占机开始时刻相同。
+- 前置、生产、球磨检测、喷雾换洗、拌胶占机转运均按设备工作日历累计有效时长。停班期间暂停作业并继续占机。不占机后置采用本批数据声明的 `elapsed` 自然时间。
+- `job_id`、`operation_id`、`machine_id` 在各自主表内唯一。工序通过 `job_id` 关联工单，产能通过 `(operation_id, machine_id)` 关联工序和候选设备。
+- 同一工单按 `seq_no` 从小到大流转。库存已满足、在制工序仍保留在工序表中，由初始状态表指定其本轮处理方式。
+- 8 个顶层字段都是数组，`instance_config` 固定只有一行，`operation_initial_states` 可以为空数组。下文标为可空的字段在不适用时可省略，喷雾历史中 `null` 表示未知或没有历史，数值 `0` 表示已知为零。
+
+## 8 张输入表
+
+### 1. instance_config — 实例配置
+
+一行对应整个实例。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| instance_id | string | 实例编号，与案例目录名、expected.json 中的编号一致 |
+| name | string | 中文案例名称 |
+| schedule_start | string | 带时区偏移的 ISO 8601 排程起点 |
+| timezone | string | 业务时区，当前为 Asia/Shanghai |
+| horizon_min | number | 日历覆盖的相对终点，当前为 20000 |
+| weight_step_kg | number | 数量分配的最小重量单位 |
+| rule_version | string | 当前规则版本 demo_v1 |
+| rules | object | 以下业务参数 |
+| objective | object | 以下分层目标参数 |
+
+`rules` 的字段如下。
+
+| 字段 | 当前值 | 含义 |
+| --- | --- | --- |
+| ball_detection_min | 1440 | 球磨基础生产结束后追加的检测有效时长，检测期间占用球磨设备 |
+| ball_detection_clock | work_calendar | 检测随球磨设备工作日历推进 |
+| spray_first_start_enabled | false | 首次开机规则开关 |
+| spray_first_start_min | 120 | 开关启用时的首次开机时长，当前参考排程关闭该规则 |
+| spray_change_min | 120 | 喷雾换型有效时长 |
+| spray_wash_min | 600 | 喷雾洗塔有效时长 |
+| spray_wash_threshold_kg | 12000 | 历史累计量加本单达到此值，在本单前触发洗塔 |
+| spray_pretreatment_waits_for_material | false | 当前允许前处理先于喷雾物料齐套，固有前置和生产仍须满足齐套 |
+| mixing_transport_step_kg | 120 | 拌胶转运计算的重量阶梯 |
+| mixing_transport_step_min | 10 | 每个重量阶梯对应的转运时长 |
+| mixing_transport_base_min | 10 | 转运基础时长 |
+
+拌胶转运有效时长按下式计算，生产结束后紧接转运，并持续占机。
+
+```text
+transport_min = mixing_transport_base_min
+              + ceil(batch_qty_kg / mixing_transport_step_kg)
+                × mixing_transport_step_min
+```
+
+`objective` 包含 `alpha=0.6`、`beta=0.4`、`k1=3600`、`k2=10000`，分别为第一层两项指标的权重和固定正归一化基准。完整公式见下文指标说明。
+
+### 2. jobs — 工单
+
+一行对应一张原始工单。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| job_id | string | 工单唯一编号 |
+| route_code | string | 路线编码，press、dry_bag 或 extrusion |
+| material_code | string | 料号，用于喷雾换型判断 |
+| product_name | string | 品名，用于拌胶同品名合批判断 |
+| material_type | string | 材质，用于喷雾洗塔判断 |
+| particle_grade | string | 颗粒度，coarse 为粗颗粒，fine 为细颗粒，粗转细触发洗塔 |
+
+工艺路线与设备类型如下。
+
+| route_code | 工序编码顺序 |
+| --- | --- |
+| press | Z0548 球磨 → Z0549 喷雾 → Z0551 压制 → Z0557 烧结 |
+| dry_bag | Z0548 球磨 → Z0549 喷雾 → Z0588 干袋成型 → Z0557 烧结 |
+| extrusion | Z0548 球磨 → Z0549 喷雾 → Z0706 拌胶 → Z0553 挤压 → Z0557 烧结 |
+
+### 3. operations — 工序
+
+一行对应原始工单的一道工序。批处理拆分后仍使用原 `operation_id` 追踪分配量。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| operation_id | string | 工序唯一编号，当前形如 J01-Z0548 |
+| job_id | string | 所属工单 |
+| seq_no | integer | 工单路线内的顺序号，从 1 开始 |
+| operation_code | string | 上表中的作业编码 |
+| required_qty_kg | number | 该工序全部需求重量，各子任务分配量最终须合计为此值 |
+| material_ready_min | number | 该工序自身物料齐套的相对时刻 |
+
+工序就绪还受前序约束。前序全部待排量安排完毕后，后序按前序所有子任务的最晚 `flow_ready_min` 和自身齐套时间共同确定就绪时刻。
+
+### 4. machines — 设备
+
+一行对应一台设备。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| machine_id | string | 设备唯一编号 |
+| machine_name | string | 设备显示名称 |
+| machine_type | string | 设备类型，见下表 |
+| batch_capacity_kg | number，可省略 | 拌胶机、烧结炉的有效单批重量容量 |
+
+| machine_type | 工序 |
+| --- | --- |
+| ball_mill | 球磨 |
+| spray_dryer | 喷雾 |
+| press | 压制 |
+| dry_bag | 干袋成型 |
+| rubber_mixer | 拌胶 |
+| extruder | 挤压 |
+| sintering_furnace | 烧结 |
+
+### 5. operation_machine_options — 候选设备与产能
+
+一行对应某道工序在某台候选设备上的加工选项。`(operation_id, machine_id)` 联合唯一。库存覆盖和在制工序可以省略本轮新增加工选项。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| operation_id | string | 工序编号 |
+| machine_id | string | 候选设备编号 |
+| intrinsic_setup_min | number | 固有前置有效时长 |
+| processing_mode | string | fixed 为固定生产时长，rate 为按加工重量和速率计算 |
+| fixed_processing_min | number，条件必填 | fixed 模式的基础生产时长 |
+| rate_kg_per_hour | number，条件必填 | rate 模式的加工速率，kg/h |
+| post_process_min | number | 设备释放后的不占机后置时长 |
+| post_process_clock | string | 后置时间口径，当前全部为 elapsed |
+
+两种生产时长字段按模式填写。rate 模式为 `ceil(qty_kg × 60 / rate_kg_per_hour)`。固定单批时长适用于本次分配量，拆小批次仍采用该固定时长。批次生产取各成员本次分配量对应生产时长的最大值，当前合批成员在同一设备上的固有前置时长一致。
+
+球磨产能字段填写基础时长，解码时另加 1440 分钟检测。喷雾序列前处理和拌胶转运也由规则另行计算。以 `01_regular` 为例，P2 对 J01 的 200 kg 以 300 kg/h 加工，生产时长为 40 分钟。
+
+### 6. machine_calendars — 设备日历
+
+一行对应一个可生产窗口，同一设备可以有多行。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| machine_id | string | 设备编号 |
+| start_min | number | 窗口开始时刻 |
+| end_min | number | 窗口结束时刻，须大于 start_min |
+
+同一设备的窗口按时间递增且互不重叠。窗口之外为停班时间。全时段可用设备用一条 `[0, horizon_min)` 窗口表达。
+
+### 7. machine_initial_states — 设备初始状态
+
+每台设备一行。喷雾历史描述该设备处理本轮首个新任务前的比较基准，需包含已知在制任务对历史的影响。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| machine_id | string | 设备编号 |
+| available_min | number | 受既有占用约束，新任务最早可占机的时刻，空闲设备为 0 |
+| last_material_code | string/null，喷雾适用 | 上一单料号 |
+| last_material_type | string/null，喷雾适用 | 上一单材质 |
+| last_particle_grade | string/null，喷雾适用 | 上一单颗粒度 |
+| qty_since_wash_kg | number，喷雾适用 | 上次洗塔后累计投入量 |
+| last_wash_end_min | number/null，喷雾适用 | 最近一次可信洗塔结束时刻，可早于排程起点，null 表示未知 |
+| is_clean_start | boolean，喷雾适用 | 是否为干净首次开机状态，配合配置开关使用 |
+
+当前首次开机开关关闭。喷雾按材质变化、粗转细、累计量加本单达到阈值中的任一条件触发洗塔，优先于料号变化触发的换型。洗塔后累计量置为当前单重量，其他情况继续累计。历史料号、材质为空时，当前约定允许首单无历史属性切换，重量阈值仍按初始累计量判断。
+
+### 8. operation_initial_states — 工序初始状态
+
+一行对应一道库存已满足或在制工序。缺少该表记录的工序按全部待排处理。当前每条记录覆盖整道工序的需求量。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| operation_id | string | 工序编号 |
+| status | string | inventory_covered 表示库存已满足，in_progress 表示已有在制任务 |
+| machine_id | string，在制必填 | 在制任务占用的设备 |
+| production_end_min | number，在制必填 | 预计生产结束时刻，在制球磨包含检测结束，用于固定零等待锚点 |
+| flow_ready_min | number | 库存或在制工序可向后序流转的时刻 |
+
+在制任务的设备释放约束由设备初始状态中的 `available_min` 给出。首版数据把库存和在制工序的剩余待排量置为零，参考排程从其后续需求继续构造。
+
+## 7 个案例及规则覆盖
+
+| 子目录 | 工单 / 设备数 | 参考场景 | 关键验收内容 |
+| --- | --- | --- | --- |
+| 01_regular | 2 / 4 | faster_eligible_machine、slower_eligible_machine | 压制、干袋路线，库存前序跳过，齐套时间，候选设备和 rate 模式，不占机后置。P2 在 90 开始，95 开始生产，135 释放，160 可流转；两方案 F1 均为 0，F2 为 540 和 570 |
+| 02_spray_setup | 6 / 4 | fixed_spray_sequence | 前处理依次为 0、120、600、600、600、0 分钟，累计量恰达 12000 触发洗塔，材质变化和粗转细优先触发洗塔，历史状态更新。3 次洗塔、1 次换型，总计 1920 分钟，最大洗塔间隔 4300 分钟 |
+| 03_zero_wait_calendar | 1 / 5 | continuous_spray_calendar、spray_calendar_gap | 球磨检测占机，喷雾起点已有占用。连续日历锚点 1820，跨班锚点 2020。S2 在 1800—2000 停班，仍保持 1700—2350 占机，试图预约 1850—1900 被拒绝 |
+| 04_mixing_split_merge | 3 / 3 | split_and_merge | 同品名合批、异品名拒绝、重量上限、尾量守恒和全部子批完成后再放行挤压。首锅 J01 的 400 kg 加 J02 的 200 kg，100 占机、230 生产结束、290 转运结束；J02 剩 100 kg，挤压须等到 440。120 kg 和 121 kg 的转运预期分别为 20 和 30 分钟 |
+| 05_sinter_split | 1 / 1 | sinter_split | 炉容量 300 kg，301 kg 超载被拒绝。400 kg 拆为 300 和 100，生产结束分别为 1000、1400；加权完工 1100，最晚生产结束 1400，最终流转 1460 |
+| 06_in_progress | 2 / 6 | fixed_in_progress_anchor | 跳过库存及在制工序，在制球磨固定结束于 1700。S2 从 1580 换型可准时衔接；S1 在 1650 才释放，最早固有前置为 1770，试排失败 |
+| 07_mixed_routes | 9 / 12 | grouped_spray_sequence、interleaved_spray_sequence | 三路线、并行设备、错峰齐套、不同批容量、跨班和拆合批。F1 炉在 3800—4000 停班；分组参考首批从 3740 占机，4230 生产结束。两方案展示换洗顺序对两层指标的影响 |
+
+## expected.json 的阅读方法
+
+### 场景与动作
+
+顶层 `instance_id` 对应输入实例，`scenarios` 是参考场景数组。每个场景包含以下字段。
+
+| 字段 | 含义 |
+| --- | --- |
+| scenario_id | 场景编号 |
+| steps | 按数组顺序提交的参考动作及每步预期 |
+| checks | 在指定参考状态上独立进行的试排检查 |
+| reference.complete | 参考排程是否已安排全部待排量，当前全部为 true |
+| reference.remaining_qty_kg | 参考结束时的未排量，当前全部为空对象 |
+| metrics | 该参考排程的目标分项和工单完工信息 |
+
+`steps` 的顺序是排程构造顺序，任务在时间轴上的先后请看具体时刻。一步可以提前预订未来任务，后一步也可能安排另一台设备上更早开始的任务。
+
+每步的 `action.type` 决定动作内容。
+
+| 类型 | 其他字段 | 含义 |
+| --- | --- | --- |
+| regular | operation_id、machine_id | 整道常规工序指派设备 |
+| joint | job_id、ball_machine_id、spray_machine_id | 一起安排该工单的球磨和喷雾 |
+| batch | operation_code、machine_id、members | 安排一个批次，members 给出每个 operation_id 的 qty_kg |
+| spray_after_in_progress_ball | operation_id、machine_id | 给已有在制球磨安排后续喷雾，球磨结束时刻固定 |
+
+### 预期任务时间线
+
+每步的 `expected.tasks` 给出任务数组，联合动作通常包含球磨和喷雾两个任务。每个任务包含下列字段。
+
+| 字段 | 含义 |
+| --- | --- |
+| machine_id | 执行设备 |
+| occupation_start_min | 占机开始，也是喷雾序列前处理开始 |
+| intrinsic_setup_start_min | 固有前置开始，也是喷雾序列前处理结束 |
+| production_start_min | 固有前置结束、生产开始 |
+| detection_start_min | 球磨基础生产结束、检测开始，仅球磨出现 |
+| detection_work_min | 球磨检测有效时长 |
+| production_end_min | 生产结束，球磨包含检测，末道工序以此计算完工目标 |
+| transport_work_min | 拌胶转运有效时长，仅拌胶出现 |
+| release_min | 设备释放，拌胶须等到转运结束 |
+| members | 任务成员，每项包含 operation_id、qty_kg 和该成员的 flow_ready_min |
+
+`flow_ready_min` 为设备释放加不占机后置，约束后序开工。日历间隙包含在占机区间内，因此有效作业时长可能小于两个时刻的自然时间差。
+
+部分动作还包含以下预期字段。
+
+| 字段 | 含义 |
+| --- | --- |
+| anchor_min | 球磨含检测生产结束与喷雾固有前置开始的共同零等待锚点 |
+| pretreatment | 喷雾前处理类型，none、change 或 wash |
+| pretreatment_work_min | 前处理有效时长 |
+| pretreatment_causes | 命中的触发原因，可含 material_type_changed、coarse_to_fine、wash_threshold_reached、material_code_changed |
+| spray_state_after | 动作后的喷雾属性历史、累计量与最近洗塔结束时刻 |
+| batch_qty_kg | 本批次成员重量之和 |
+| remaining_qty_kg | 本次参与工序在动作后的剩余待排量，键为 operation_id |
+
+例如 `05_sinter_split` 两步均引用 `J01-Z0557`，分别投入 300 kg 和 100 kg，第一步后该工序剩余 100 kg，第二步后为 0。两个任务归属于同一道原始工序。
+
+### checks 的试排语义
+
+`after_steps=n` 表示从初始输入状态提交前 n 个参考步骤，再对 `action` 做一次试排。`0` 表示初始状态。各检查都使用对应状态的独立副本，试排后丢弃副本，各检查之间互不累计，也不影响后续参考步骤。
+
+`expected.feasible` 给出该次试排能否通过。失败时 `reason` 给出规则原因，其他字段辅助定位。成功检查可以只列出需要核对的部分预期。当前原因如下。
+
+| reason | 含义 |
+| --- | --- |
+| overlaps_occupation | 与已有任务完整占机区间冲突 |
+| batch_capacity_exceeded | 批重量超过设备容量 |
+| different_product_names | 拌胶成员品名不同 |
+| predecessor_not_fully_allocated | 前序还有剩余待排量 |
+| fixed_zero_wait_anchor_unreachable | 设备无法满足已固定的在制球磨零等待锚点 |
+| operation_in_progress | 该工序已在制，本轮跳过新增加工 |
+| operation_inventory_covered | 该工序已由库存满足，本轮跳过新增加工 |
+
+
+检查附带的定位字段包括以下内容。
+
+| 字段 | 含义 |
+| --- | --- |
+| occupied_interval_min | 已被任务占用的完整区间，包含停班段 |
+| capacity_kg | 当前设备的批重量上限 |
+| predecessor_remaining_qty_kg | 阻止后序放行的前序剩余重量 |
+| fixed_anchor_min | 在制球磨决定的固定衔接时刻 |
+| earliest_intrinsic_setup_min | 当前候选喷雾设备最早能开始固有前置的时刻 |
+
+`reserve_window` 是案例 03 中用于探测占用冲突的检查动作，字段为 `machine_id`、`start_min`、`end_min`。它只用于校验占机关系。一次候选试排失败描述的是该候选在该状态下的结果，实例中的参考完整排程仍可行。
+
+### metrics 的指标口径
+
+| 字段 | 含义 |
+| --- | --- |
+| wash_count | 本轮参考排程触发的洗塔次数 |
+| change_count | 本轮参考排程触发的换型次数 |
+| change_and_wash_min | 洗塔和换型的有效时长合计 |
+| max_wash_interval_min | 所有喷雾设备完整洗塔间隔中的最大值 |
+| wash_events | 每次新洗塔的 machine_id、operation_id、start_min、end_min、interval_min |
+| f1 | 第一层喷雾换洗复合目标 |
+| job_completion | 以 job_id 为键的末道完工汇总 |
+| f2 | 全部工单的加权生产完工时刻之和 |
+
+指标计算如下。
+
+```text
+change_and_wash_min = 600 × wash_count + 120 × change_count
+
+interval_min = 本次洗塔开始 - 同设备上次洗塔结束
+max_wash_interval_min = max(全部已形成的完整洗塔间隔)，空集合取 0
+
+f1 = alpha × change_and_wash_min / k1
+   + beta × max_wash_interval_min / k2
+
+工单 j 的 weighted_production_end_min
+   = sum(末道子任务投入量 × 该子任务生产结束时刻) / 末道总需求量
+
+f2 = sum(各工单 weighted_production_end_min)
+```
+
+可信的初始 `last_wash_end_min` 可以和本轮第一次洗塔形成一个完整间隔。历史未知时，对应 `wash_events[].interval_min` 为 null。洗塔间隔计入停班自然时间，排程末次洗塔之后的尾段按当前目标定义跳过。历史洗塔事件仅提供间隔起点，本轮洗塔次数只统计新事件。
+
+`job_completion` 中还有 `last_production_end_min`，表示末道所有子任务的最晚生产结束，以及 `flow_ready_min`，表示末道全部流转完成时刻。案例 05 的对应值分别为 1100（加权生产完工）、1400（最晚生产结束）、1460（流转完成）。
+
+案例 02 可手算出 `f1 = 0.6 × 1920 / 3600 + 0.4 × 4300 / 10000 = 0.492`。
+
+比较完整可行排程时，先取较小 F1，F1 相同再取较小 F2。案例 07 的顶层 `lexicographic_comparison` 提供 `metric_order`、参与比较的 `compared_scenario_ids` 与 `preferred_scenario_id`。当前结果如下。
+
+| scenario_id | F1 | F2 |
+| --- | --- | --- |
+| grouped_spray_sequence | 0.411 | 50976.23251748252 |
+| interleaved_spray_sequence | 0.6652 | 56587.89918414919 |
+
+因此在这两个参考排程中优先选择 grouped_spray_sequence。参考排程用于固定动作回放和规则核对，全局最优性尚未证明。求解器可以构造其他通过独立校验的完整排程，再按相同指标比较。回放同一动作时应核对时刻、数量、状态和指标，浮点加权值可按约定数值容差比较。
