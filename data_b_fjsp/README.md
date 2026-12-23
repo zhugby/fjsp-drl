@@ -403,3 +403,47 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 info 返回 action_available、结束标志、剩余量、当前目标、候选统计和覆盖信息；完成后返回独立校验报告及最终指标。运行中以及保留有效后继观察的步数、时间截断允许 bootstrap，正常完成、候选耗尽、目标超限和验收失败关闭 bootstrap。预算截断时掩码可以保留为真用于价值估计，但 action_available=False，继续 step 会要求先 reset。初始化已结束时也应先检查 info 的标志。
 
 非法下标、布尔下标、假掩码和未知候选 ID 抛出 InvalidActionError，不消耗状态、步数或累计奖励。首次使用前和回合结束后需要 reset，否则抛出 EpisodeStateError。结构化环境可独立运行，后续可在此接口上增加图编码和训练适配。
+
+## 在 PyCharm 中验证 HGNN 与候选动作编码
+
+选用项目 `.venv` 解释器，直接运行项目根目录的 `validate_b_fjsp_encoding.py`。入口使用现有 PyTorch，默认建立 demo 专用词表，初始化两层 128 维编码器；在 7 个环境完整回合的初始、每个后继和结束观察上执行编码，最终任务仍交给独立校验器。默认随后执行全部测试。`INPUT_PATH` 可选单个案例，`RUN_TESTS=False` 可只运行回合编码验证。
+
+业务编码模块放在 `b_fjsp/encoding/`，单独导入以保持基础输入和排程工具可独立使用。主要调用顺序如下。
+
+```python
+from b_fjsp.encoding import (
+    FeatureSchema, EncoderConfig, build_graph_template, build_encoding_input,
+    BusinessHGNN, CandidateActionEncoder,
+)
+
+# 实际学习实验只对训练实例 fit，保存该配置，验证和推理时 from_json 恢复。
+schema = FeatureSchema.fit(training_instances)
+config = EncoderConfig(hidden_dim=128, layers=2, category_dim=8)
+template = build_graph_template(instance, schema)
+inputs = build_encoding_input(instance, observation, template, schema)
+
+graph_encoder = BusinessHGNN(schema, config)
+action_encoder = CandidateActionEncoder(schema, config)
+graph = graph_encoder(inputs.graph)
+actions = action_encoder(graph, inputs.candidates)
+```
+
+`GraphTemplate` 缓存静态 ID 与工艺、加工关系。每步 `build_encoding_input` 只从实例和只读观察组装特征，不访问环境私有状态，不调用试排；动态喷雾换洗边特征复用已有纯规则函数。`collate_encoding_inputs([...])` 拼接不同规模图，偏移节点及成员索引，图间无消息边。`inputs.to(device)` 可整体搬移张量，网络也需移动到同一设备。
+
+| 输出 | 形状 |
+| --- | --- |
+| graph.operations | 全部工序节点数 × hidden_dim |
+| graph.machines | 全部设备节点数 × hidden_dim |
+| graph.global_embedding | 图数 × hidden_dim，单图也保留第一维 |
+| actions.embeddings | 全部候选数 × hidden_dim |
+| actions.mask | 全部候选数，保持环境掩码顺序 |
+
+每个输出保留实例、状态版本、节点和候选 ID 元数据。图与候选来自不同版本或类别布局时拒绝混用。空候选返回 `[0, hidden_dim]`，全假掩码仍保留候选行；当前模块只产生表示，策略评分和概率计算留待后续接入。
+
+特征顺序以 `encoding/schema.py` 中 OP_FEATURES、MACHINE_FEATURES、OO_FEATURES、OM_FEATURES、GLOBAL_FEATURES、CANDIDATE_FEATURES、MEMBER_FEATURES 为准。数值缺失以零占位并配合已知/适用标记，历史负时刻保留符号。默认时间、重量、计数基准分别为 10000 分钟、12000 kg、100；F1 保留原归一化量，比例特征直接输入。模型配置和类别布局需与参数一同保存，`schema.to_json()` 与 `FeatureSchema.from_json()` 可完整恢复词表、缩放和版本。
+
+类别词表 0 为 PAD、1 为 UNK，未知料号和材质不会在推理时扩充词表。加工边仍直接提供“同料号”“同材质”“粗转细”和达到阈值等关系，多个不同未知料号不会因同为 UNK 而丢失换型区别。ID 只用于索引，不作为可学习类别。库存和在制节点保留，已覆盖工序允许没有加工边。
+
+四类稀疏关系分别为工艺前向、工艺反向、工序到设备、设备到工序；关系内均值聚合后残差更新及 LayerNorm。全局表示汇总全部工序、待排工序、设备和目标上下文。常规候选编码单工序及设备，联合候选编码球磨、喷雾及两设备，在制球磨使用相同联合分支并带在制标记。批次成员共享 MLP，按本批重量占比求加权均值并做最大池化，再结合设备、批次统计和全局表示。
+
+编码器当前为随机初始化，固定规则负责验证中的动作选择。通过测试表明特征、张量、梯度和排程链路可运行，学习效果需在接入策略与训练后评价。
