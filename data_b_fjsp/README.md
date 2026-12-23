@@ -367,3 +367,39 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 结果的 `status` 为 AVAILABLE（有可提交候选）、COMPLETE（全部需求已安排）或 NO_CANDIDATE_FOUND（当前受限搜索未找到动作）。`stats` 给出各类型生成、试排、可行、预算截断和失败原因统计。`coverage` 标明预算截断、预定候选池是否试排完以及启发式批次搜索边界。扩展仅增加本轮实际试排的预定候选范围，各类型、设备和种子硬限制继续生效。批次没有枚举全部成员数量分配，无候选时也不构成实例全局不可行证明。
 
 该固定选择规则用于验证自动排程闭环。候选限制可能影响排程质量，当前测试通过仅表明这些 demo 能构造完整合法排程，优化效果需后续受控实验评价。
+
+## 在 PyCharm 中验证业务排程环境
+
+直接运行项目根目录的 `validate_b_fjsp_environment.py`。默认对 7 个案例分别执行阶段一和阶段二完整回合，再运行全部业务模块测试。每个回合使用最早设备释放规则选择当前候选，最终任务须通过独立排程校验，并核对累计奖励与最终目标。`INPUT_PATH` 可指定单个案例目录，`RUN_TESTS=False` 可只运行完整回合。
+
+公共接口为 `BusinessSchedulingEnv(instance, candidate_config=..., reward_config=..., episode_config=...)`。调用 `reset(seed=0)` 返回 `(observation, info)`，调用 `step(action_index)` 返回 `(observation, reward, terminated, truncated, info)`。`step_candidate(candidate_id)` 可按当前稳定候选 ID 执行。`get_schedule()` 导出任务元组，`validate_current_schedule(require_complete=False)` 可验收当前合法前缀。
+
+观察对象及其工序、设备、候选记录均为冻结数据类，候选中保留动作与时间摘要，正式计划由环境私有保存。`observation.action_mask` 与候选顺序一致。工序数量分为本轮已分配、剩余和初始覆盖三个部分；前序未全排时，完整就绪时刻为 None。设备占机累计包含跨班停机时间。一回合的 decision_step 按成功提交次数递增，联合动作的一次提交可以产生两个任务。当前行为确定性，seed 只记录复现元数据。
+
+奖励配置使用 `RewardConfig`。
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| stage | stage1 | stage1 使用负 F1 增量，stage2 使用负 F2 已排份额增量 |
+| baseline | None | 阶段二必填 F1Baseline，绑定实例 ID、规则版本、目标参数和 F1 上限 |
+| f2_scale | 1 | 阶段二固定正缩放基准 |
+| f1_tolerance | 0 | 阶段二 F1 上限的非负容差 |
+| failure_penalty | 1 | 搜索失败、目标超限或最终验收失败的额外非负惩罚 |
+
+阶段二基准可由同一实例的阶段一可行结果建立，运行入口展示了用法。阶段二在观察中提供 F1 上限、容差和 F2 缩放，便于后续策略感知约束。每步 reward 为 Decimal，info 中同时提供 delta_f1、delta_f2、reward_components 和 cumulative_reward。阶段一正常完整回合的奖励和等于负最终 F1，阶段二正常完整回合的奖励和等于负最终 F2 除以 f2_scale。发生失败时奖励另减配置的惩罚。初始化即失败时没有提交或转移，累计奖励为零。
+
+`EpisodeConfig.max_steps` 默认取初始剩余整数刻度总和作为有限上界，可指定非负整数。`time_limit_seconds` 默认 None，可设置非负自然秒数。时间预算包含 reset、候选生成和调用方选择动作的时间，在操作边界检查。正在运行的候选生成及原子提交会先执行完毕。阶段二超限会截断当前轨迹，外层求解流程可另行保留已有可行基准方案。
+
+| episode_status | 含义 |
+| --- | --- |
+| RUNNING | 存在可选动作，可继续 step |
+| COMPLETED | 全部需求安排完，独立验收及目标约束通过，terminated=True |
+| STEP_LIMIT | 到达决策步数上限，truncated=True |
+| TIME_LIMIT | 到达自然时间预算，truncated=True |
+| NO_CANDIDATE_FOUND | 受限候选搜索未找到后续动作，truncated=True |
+| OBJECTIVE_LIMIT_EXCEEDED | 阶段二 F1 超出上限加容差，truncated=True |
+| VALIDATION_FAILED | 最终约束、历史完整性或目标重算校验失败，truncated=True |
+
+info 返回 action_available、结束标志、剩余量、当前目标、候选统计和覆盖信息；完成后返回独立校验报告及最终指标。运行中以及保留有效后继观察的步数、时间截断允许 bootstrap，正常完成、候选耗尽、目标超限和验收失败关闭 bootstrap。预算截断时掩码可以保留为真用于价值估计，但 action_available=False，继续 step 会要求先 reset。初始化已结束时也应先检查 info 的标志。
+
+非法下标、布尔下标、假掩码和未知候选 ID 抛出 InvalidActionError，不消耗状态、步数或累计奖励。首次使用前和回合结束后需要 reset，否则抛出 EpisodeStateError。结构化环境可独立运行，后续可在此接口上增加图编码和训练适配。

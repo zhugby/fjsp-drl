@@ -20,3 +20,10 @@ from .candidates import Candidate, CandidateBatch, CandidateConfig
 from .candidate_generator import generate_candidates
 
 __all__ += ["Candidate", "CandidateBatch", "CandidateConfig", "generate_candidates"]
+
+# 业务环境使用结构化观察和候选下标动作，供规则策略及后续训练调用。
+from .environment import BusinessSchedulingEnv, EpisodeConfig, EpisodeStateError, InvalidActionError
+from .rewards import F1Baseline, RewardConfig
+
+__all__ += ["BusinessSchedulingEnv", "EpisodeConfig", "EpisodeStateError",
+            "InvalidActionError", "F1Baseline", "RewardConfig"]
