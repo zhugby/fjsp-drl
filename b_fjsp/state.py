@@ -1,5 +1,6 @@
 """输入实例与运行状态分离。提交通过版本校验并一次替换完整状态。"""
 from copy import deepcopy
+from contextlib import contextmanager
 from dataclasses import asdict
 from decimal import Decimal
 from threading import RLock
@@ -36,6 +37,12 @@ class ScheduleState:
         """返回深拷贝快照，调用方的修改不会影响运行状态。"""
         with self._lock:
             return deepcopy(self._data)
+
+    @contextmanager
+    def read_transaction(self):
+        """锁定同一状态版本并提供独立快照，期间允许可重入的只读试排。"""
+        with self._lock:
+            yield self._version, deepcopy(self._data)
 
     def clone(self):
         """复制排程内容用于独立试排，新状态具有独立身份。"""

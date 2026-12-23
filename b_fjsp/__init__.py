@@ -9,3 +9,14 @@ from .decoder import preview
 from .state import create_initial_state, commit, metrics
 
 __all__ += ["preview", "create_initial_state", "commit", "metrics"]
+
+# 最终任务验收直接读取实例与任务列表，独立于解码器运行状态。
+from .schedule_validator import validate_schedule, ScheduleValidationReport, ScheduleIssue
+
+__all__ += ["validate_schedule", "ScheduleValidationReport", "ScheduleIssue"]
+
+# 候选生成和动作掩码可供规则策略与后续学习策略共同调用。
+from .candidates import Candidate, CandidateBatch, CandidateConfig
+from .candidate_generator import generate_candidates
+
+__all__ += ["Candidate", "CandidateBatch", "CandidateConfig", "generate_candidates"]

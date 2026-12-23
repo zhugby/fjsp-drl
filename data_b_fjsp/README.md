@@ -331,3 +331,39 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 解码器采用设备末端追加，按有限工作窗口搜索球磨喷雾锚点。连续时间中，某些可行锚点区间左端开放，仅存在下确界。当前在该交集内固定取中点，保证可复现及严格零等待；闭合下界时优先取最早锚点。时间运算使用 Decimal，rate 模式基础生产时间按输入约定向上取整。
 
 当前输入只记录末道库存覆盖工单的流转时刻，缺少其生产结束历史。此类实例仍能加载和安排其他需求，但完整 F2 计算会明确报告 `missing_completion_history`。已有 7 个 demo 的末道需求均参与排程，可完整计算目标。
+
+## 在 PyCharm 中独立验收最终排程
+
+直接运行项目根目录的 `validate_b_fjsp_schedule.py`。默认回放全部 10 个参考场景，将最终任务交给独立排程校验器，并分别对照参考文件和解码器状态中的指标，随后执行全部业务模块测试。`INPUT_PATH` 可改为单个案例目录，`RUN_TESTS=False` 可仅验收参考排程。
+
+程序调用入口为 `b_fjsp.validate_schedule(instance, tasks, require_complete=True, claimed_metrics=None)`。校验器从输入产能、日历、原工序和实际任务序列核对数量、设备占用、阶段时长、齐套、前后序、零等待、换洗与批处理规则，通过日历区间求交独立检查作业量，不调用解码器的排时函数。
+
+返回报告中的 `valid` 表示是否通过本次校验，`complete` 表示是否已完整覆盖本轮需求，`issues` 提供规则码、任务、工序、设备和实际/预期值，`remaining_qty_kg` 给出未排量。`recomputed_metrics` 只在任务能够可靠解释时计算，约束错误导致其为 None。
+
+调试前缀排程可指定 `require_complete=False`。此时合法前缀可以 valid=True、complete=False，完整 F2 为 None。默认完整验收会对未排量报告 INCOMPLETE_SCHEDULE。末道已由初始状态覆盖但缺少生产完工历史时报告 MISSING_COMPLETION_HISTORY，完整 F2 仍为 None。只有 F1、F2 和加权生产完工值允许 1e-8 的序列化舍入差，其余数量、时间和计数精确比较。
+
+## 在 PyCharm 中验证候选动作和掩码
+
+直接运行项目根目录的 `validate_b_fjsp_candidates.py`。入口会从各实例初始状态自动生成候选，从掩码为真的动作中选择预计最早释放的方案，以候选 ID 打破平局，提交后重新生成，直至完成。最终任务由独立校验器验收，并对照状态指标。默认随后执行全部业务模块测试。`INPUT_PATH` 可选单个案例，`RUN_TESTS=False` 可只运行闭环验证。
+
+调用 `generate_candidates(instance, state, CandidateConfig())` 返回 `CandidateBatch`。其中 `candidates[i]` 和 `mask[i]` 一一对应，可行候选的 `plan` 可以直接提交。批次 ID 对成员按原工序 ID 和整数数量规范化，同一组成员的不同排列只有一个候选。提交成功后应重新生成候选，旧批次计划会因版本过期而被拒绝。
+
+配置字段及默认值如下。
+
+| 字段 | 默认值 | 含义 |
+| --- | --- | --- |
+| max_candidates | 128 | 单次调用实际试排及返回候选的总硬上限 |
+| initial_candidates | 32 | 初始试排数量，找到可行候选后返回 |
+| regular_budget | 48 | 常规候选硬上限 |
+| joint_budget | 48 | 联排及在制球磨后喷雾候选硬上限 |
+| batch_budget | 64 | 批处理候选硬上限 |
+| per_machine_batch_budget | 16 | 每台设备保留的批处理候选上限 |
+| batch_seed_limit | 8 | 每兼容组参与构造的种子工序上限 |
+| subset_threshold | 6 | 兼容组不超过此成员数时补充子集方案，0 表示关闭，最大为 10 |
+| max_expansions | 2 | 全掩码失败时允许将试排范围翻倍的次数，受总硬上限约束 |
+
+常规候选按工序轮转设备，联排按工单轮转设备组合，批次按设备和兼容组轮转。批次先保留单成员，再从不同种子按就绪、剩余量升降序填充容量；小组另补子集方案。所有时间及可行性判断仍来自解码器。
+
+结果的 `status` 为 AVAILABLE（有可提交候选）、COMPLETE（全部需求已安排）或 NO_CANDIDATE_FOUND（当前受限搜索未找到动作）。`stats` 给出各类型生成、试排、可行、预算截断和失败原因统计。`coverage` 标明预算截断、预定候选池是否试排完以及启发式批次搜索边界。扩展仅增加本轮实际试排的预定候选范围，各类型、设备和种子硬限制继续生效。批次没有枚举全部成员数量分配，无候选时也不构成实例全局不可行证明。
+
+该固定选择规则用于验证自动排程闭环。候选限制可能影响排程质量，当前测试通过仅表明这些 demo 能构造完整合法排程，优化效果需后续受控实验评价。
