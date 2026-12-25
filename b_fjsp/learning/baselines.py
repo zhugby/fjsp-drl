@@ -1,5 +1,6 @@
 """统一预算的规则、随机和策略评估，所有结果从同一环境独立验收。"""
 from decimal import Decimal
+from dataclasses import dataclass
 import random
 from time import monotonic
 
@@ -8,8 +9,119 @@ import torch
 from ..actions import BatchAction
 from ..encoding import build_encoding_input, build_graph_template
 from ..environment import BusinessSchedulingEnv
+from ..schedule_validator import validate_schedule
+from ..sintering_baseline import ready_priority_sintering
 
 RULE_METHODS = ("earliest_release", "f1_increment", "load_priority")
+FINAL_SELECTION_PROTOCOL = "greedy_sample_sinter_v1"
+
+
+@dataclass(frozen=True)
+class FinalCandidate:
+    """独立验收后的交付候选，保留重排父来源和原始采样编号。"""
+    candidate_id: str
+    tasks: tuple
+    report: object
+    source: str
+    parent_source: object = None
+    trial: object = None
+    trial_seed: object = None
+
+    @property
+    def key(self):
+        """沿用现有目标顺序：先比较 F1，再比较 F2。"""
+        values = self.report.recomputed_metrics
+        return values["f1"], values["f2"]
+
+    def provenance(self):
+        """导出基础类型来源，可同时写入评估表、精确排程和甘特图。"""
+        return dict(source=self.source, parent_source=self.parent_source,
+                    selected_candidate_id=self.candidate_id, selected_trial=self.trial,
+                    selected_trial_seed=self.trial_seed, selection_protocol=FINAL_SELECTION_PROTOCOL)
+
+
+@dataclass(frozen=True)
+class FinalSelection:
+    """四类候选的共同选优结果及实际推理、后处理预算。"""
+    winner: FinalCandidate
+    postprocessed: tuple
+    audit: tuple
+    trajectory_count: int
+    valid_trajectories: int
+    postprocess_attempts: int
+    postprocess_seconds: float
+    selection_seconds: float
+
+
+def select_final_schedule(instance, baseline, trajectories, reward_config):
+    """校验原方案并分别重排烧结，完整合法且符合阶段目标后按字典序选优。"""
+    started = monotonic()
+    candidates, originals, processed, audit = [], [], [], []
+    trajectories = tuple(trajectories)
+    cap = (reward_config.baseline.f1_limit + reward_config.f1_tolerance
+           if reward_config.stage == "stage2" else None)
+
+    def accept(candidate_id, tasks, source, parent_source=None, trial=None, trial_seed=None):
+        """每个候选独立重算，不相信输入评估行或后处理返回的报告。"""
+        report = validate_schedule(instance, tasks)
+        reason = ""
+        if not report.valid or not report.complete:
+            reason = "independent_validation_failed"
+        elif cap is not None and report.recomputed_metrics["f1"] > cap:
+            reason = "f1_limit_exceeded"
+        values = report.recomputed_metrics
+        audit.append(dict(candidate_id=candidate_id, source=source, parent_source=parent_source,
+                          trial=trial, trial_seed=trial_seed, accepted=not reason, reason=reason,
+                          f1=values.get("f1"), f2=values.get("f2"),
+                          issue_codes=[issue.code for issue in report.issues]))
+        if reason:
+            return None
+        candidate = FinalCandidate(candidate_id, tuple(tasks), report, source, parent_source, trial, trial_seed)
+        candidates.append(candidate)
+        return candidate
+
+    retained = accept("retained_baseline", baseline.tasks, "retained_baseline")
+    if retained is not None:
+        originals.append(retained)
+    valid_trajectories = 0
+    for index, (row, tasks) in enumerate(trajectories):
+        source = row["method"]
+        if source not in ("ppo_greedy", "ppo_sample"):
+            raise ValueError("最终选优的模型轨迹须为贪心或采样结果")
+        candidate_id = f"{source}:{index}"
+        trial = row.get("trial") if source == "ppo_sample" else None
+        if not row["complete"]:
+            audit.append(dict(candidate_id=candidate_id, source=source, parent_source=None,
+                              trial=trial, accepted=False, reason=row.get("episode_status", "trajectory_failed")))
+            continue
+        candidate = accept(candidate_id, tasks, source, trial=trial, trial_seed=row.get("trial_seed"))
+        if candidate is not None:
+            originals.append(candidate)
+            valid_trajectories += 1
+    postprocess_seconds = 0.0
+    for original in originals:
+        tick = monotonic()
+        candidate_id = "ready_sinter:" + original.candidate_id
+        try:
+            result = ready_priority_sintering(instance, original.tasks)
+        except ValueError as error:
+            # 启发式后处理可能在有限日历内失败，保留原始可行方案继续参与选优。
+            audit.append(dict(candidate_id=candidate_id, source="ready_sinter",
+                              parent_source=original.source, trial=original.trial,
+                              accepted=False, reason="postprocess_failed", detail=str(error)))
+        else:
+            candidate = accept(candidate_id, result.tasks, "ready_sinter", original.source,
+                               original.trial, original.trial_seed)
+            if candidate is not None:
+                processed.append(candidate)
+        postprocess_seconds += monotonic() - tick
+    if not candidates:
+        raise ValueError(f"没有通过独立验收和目标检查的最终候选 {instance.config.instance_id}")
+    # 同分优先标明原始模型确实生成了该结果，避免无改善的重排冒领来源。
+    priority = {"ppo_greedy": 0, "ppo_sample": 1, "retained_baseline": 2, "ready_sinter": 3}
+    winner = min(candidates, key=lambda c: (*c.key, priority[c.source], c.candidate_id))
+    return FinalSelection(winner, tuple(processed), tuple(audit), len(trajectories), valid_trajectories,
+                          len(originals), postprocess_seconds, monotonic()-started)
 
 
 def evaluation_seed(seed, instance_id, trial):
@@ -56,7 +168,8 @@ def compare_results(first, second):
     return "win" if a < b else "loss" if a > b else "tie"
 
 
-def run_trial(instance, reward_config, candidate_config, episode_config, method, *, seed, policy=None):
+def run_trial(instance, reward_config, candidate_config, episode_config, method, *, seed, policy=None,
+              on_schedule=None):
     """包含环境初始化、候选、网络和独立校验的完整单轨迹计时。"""
     started = monotonic()
     env = BusinessSchedulingEnv(instance, reward_config=reward_config,
@@ -65,6 +178,7 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
     template = build_graph_template(instance, policy.schema) if policy else None
     objective_reward = failure_reward = 0.0
     candidate_total = feasible_total = 0
+    target_masked_total = physical_feasible_total = 0
     rng = random.Random(seed)
     while info["action_available"]:
         if policy is not None:
@@ -73,13 +187,20 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
         else:
             index = choose_rule(instance, observation, method, rng)
         counts = len(observation.candidates), sum(observation.action_mask)
+        # 分别记录物理解码可行量和目标过滤量，避免把目标掩码误当成解码失败。
+        target_masked = sum(c.status == "F1_TARGET_MASKED" for c in observation.candidates)
         observation, _, _, _, info = env.step(index)
         if info["selected_candidate_id"] is not None:
             candidate_total += counts[0]
             feasible_total += counts[1]
+            target_masked_total += target_masked
+            physical_feasible_total += counts[1] + target_masked
             objective_reward += float(info["reward_components"].objective_reward)
             failure_reward += float(info["reward_components"].failure_reward)
     report = env.validate_current_schedule()
+    if on_schedule is not None:
+        # 可视化导出直接接收本次实际执行的任务，避免用指标反推时间线。
+        on_schedule(env.get_schedule(), report)
     success = info["episode_status"] == "COMPLETED" and report.valid and report.complete
     values = report.recomputed_metrics if success else {}
     cap = reward_config.baseline.f1_limit if reward_config.baseline else None
@@ -95,12 +216,15 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
         decision_steps=info["decision_step"], candidate_total=candidate_total, feasible_total=feasible_total,
         objective_reward=objective_reward, failure_reward=failure_reward,
         cumulative_reward=info["cumulative_reward"], remaining_qty_kg=info["remaining_qty_kg"],
+        partial_f1=info["objectives"].f1, f2_contribution=info["objectives"].f2_contribution,
+        target_masked_total=target_masked_total, physical_feasible_total=physical_feasible_total,
+        effective_failure_penalty=info["effective_failure_penalty"],
         cached=False, trial_seed=seed)
     return result
 
 
 def benchmark_trials(instance, reward_config, candidate_config, episode_config, method,
-                     *, attempts, seed, policy=None):
+                     *, attempts, seed, policy=None, on_schedule=None):
     """逐轨迹隔离随机流和模型模式，确保评估不会推进训练 RNG。"""
     if type(attempts) is not int or attempts <= 0:
         raise ValueError("评估轨迹数须为正整数")
@@ -119,7 +243,7 @@ def benchmark_trials(instance, reward_config, candidate_config, episode_config, 
             with torch.random.fork_rng(devices=devices):
                 torch.manual_seed(trial_seed)
                 result = run_trial(instance, reward_config, candidate_config, episode_config, method,
-                                   seed=trial_seed, policy=policy)
+                                   seed=trial_seed, policy=policy, on_schedule=on_schedule)
             result["trial"] = trial
             rows.append(result)
     finally:
@@ -140,6 +264,8 @@ def summarize_trials(rows, *, method=None):
                   elapsed_seconds=sum(r["elapsed_seconds"] for r in rows),
                   candidate_total=sum(r["candidate_total"] for r in rows),
                   feasible_total=sum(r["feasible_total"] for r in rows), trial=None, trial_seed=None,
+                  target_masked_total=sum(r.get("target_masked_total", 0) for r in rows),
+                  physical_feasible_total=sum(r.get("physical_feasible_total", 0) for r in rows),
                   budget_class="single" if len(rows) == 1 else "multi")
     if not valid:
         result.update(episode_status="NO_COMPLETE_SOLUTION", f1=None, f2=None)

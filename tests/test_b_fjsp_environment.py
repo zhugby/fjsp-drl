@@ -166,7 +166,9 @@ class EnvironmentTests(unittest.TestCase):
     def test_stage2_limit_failure_and_tolerance(self):
         """第一层超限按配置惩罚并关闭 bootstrap，容差内的值仍可继续。"""
         instance = self.instance("03_zero_wait_calendar")
-        config = self.stage2_config(instance, "0", failure_penalty=7)
+        # 显式关闭新防护，继续验证提交后超限检查这一道兜底。
+        config = self.stage2_config(instance, "0", failure_penalty=7,
+                                    f1_target_mask=False, stage2_failure_floor=False)
         env = BusinessSchedulingEnv(instance, reward_config=config)
         env.reset()
         _, reward, done, truncated, info = env.step(0)

@@ -539,15 +539,20 @@ PPO 采用裁剪策略损失、价值均方误差及合法动作熵。通用 PPO
 | initial_greedy / initial_sample | 本阶段初始模型的贪心或 K 次采样结果 |
 | ppo_greedy / ppo_sample | 当前实际更新后模型的贪心或 K 次采样结果 |
 | ppo_best_so_far | 截至本评估点策略历史最佳结果，累计其搜索预算与时间 |
-| final_combined | 当前策略 K 次搜索与固定基准字典序选优 |
+| ready_sinter | 对保留基准、贪心和每条有效采样分别重排末道烧结后的最佳完整方案 |
+| final_combined | 贪心、K 次采样、保留基准及上述烧结重排结果统一字典序选优 |
 
-K 由 search_attempts 控制。single、multi、historical、composite 四种 budget_class 分别表示单轨迹、等 K 搜索、历史搜索与基准组合。单轨迹曲线和等 K 曲线分开绘制。历史及组合结果用作求解流程观察，其预算另行列出。
+K 由 search_attempts 控制。single、multi、historical、composite、postprocess 五种 budget_class 分别表示单轨迹、等 K 搜索、历史搜索、最终组合和后处理。最终组合使用 1 条贪心加 K 条采样，trajectory_budget=K+1；后处理不新增模型轨迹，trajectory_budget=0，并用 input_trajectory_budget 记录它依赖的 K+1 条输入轨迹。单轨迹曲线和等 K 曲线分开绘制。
 
 每实例、每条轨迹用固定 evaluation_seed 推导种子，与训练种子隔离。规则、随机和初始模型在同阶段只运行一次，后续复制固定结果并标记 cached=True。阶段二重新捕获切换后的初始模型，所有方法使用同一个冻结 F1 上限。训练器内部模型选择仍采用固定种子 0 的“一次贪心加 K-1 次采样”，该协议与持续对照的独立单轨迹、K 次采样分别记录到配置中。
 
 每条轨迹都使用相同环境与候选配置，并独立验收。成功完整目标才填写 f1、f2，失败留空，同时保留 episode_status、quantity_complete、independent_valid 和未排量。valid_trials、trials、trajectory_success_rate 统计搜索自身成功率；complete 表示该方法最后是否交付完整结果。组合方法即使采用基准而成功，也不会把策略失败的尝试计为成功。
 
-source 标明实际结果来源。final_combined 的计时包含全部策略尝试、基准准备和最终基准验收；baseline_preparation_seconds 另列。基准来源可包含阶段一的规则准备和策略搜索，其准备成本随 checkpoint 保留。参考 expected.json 中的目标只作展示，不参与奖励、模型选择或上限生成。
+source 标明实际结果来源，取值为 ppo_greedy、ppo_sample、retained_baseline 或 ready_sinter。烧结重排使用 parent_source 记录原始父来源，selected_trial 和 selected_trial_seed 保留原采样编号与种子，selected_candidate_id 指向选优审计中的候选。未改善的重排与原方案同分时优先记录原始模型方案。
+
+每个候选都重新独立验收，阶段二还须满足冻结 F1 上限。只有完整合法的原方案才进入烧结重排；重排失败、非法或更差时，原方案仍保留。final_combined 的 valid_trials/trials 只统计原始贪心加采样的成功情况，不把重排或保留基准算作策略成功。postprocess_attempts、postprocess_valid、postprocess_seconds 单独记录重排预算。组合计时包含原始策略尝试、基准准备和整个选优/重排耗时，不重复追加后处理子计时。
+
+selection_audit.jsonl 按评估轮记录全部候选的重算目标、接受/拒绝原因、父来源及最终选择；final_schedules/<阶段>/<案例>.json 保存该阶段最后一轮的精确交付、指标和完整来源。旧轮的审计保留在 JSONL 中，交付文件在同阶段更新为最新结果。基准准备成本随 checkpoint 保留，参考 expected.json 目标不参与选优。
 
 vs_initial 使用同预算初始策略作为参照；vs_rule 固定指向 earliest_release，其他规则保留各自独立结果。比较使用精确 Decimal 字典序，失败分为 loss 或 both_failed，F1 为零时仍使用绝对值比较。历史、组合的对比字段是目标参照，运行成本需结合 budget_class 一起解读。
 
@@ -566,3 +571,74 @@ vs_initial 使用同预算初始策略作为参照；vs_rule 固定指向 earlie
 横轴按各阶段采样数分别计数。多种子结果先逐种子汇总，再显示中位数和最小最大范围。目标曲线只统计完整且满足阶段目标的结果，失败点不填零，某评估点全部失败时保留空缺。均值覆盖的实例可能变化，需要同时看完整率和逐实例表；F1 改善而 F2 变大时，仍按字典序判断。图内标签采用英文便于跨平台显示。
 
 曲线可通过 `b_fjsp.learning.curves.generate_curves(run_directory)` 从日志重新生成，支持单个 seed 目录或包含多个 seed_* 的运行目录。当前短运行用于验证日志及实验链路，PPO 是否稳定学到有效选择需在后续更充分的固定预算实验中判断。
+
+### 最终排程甘特图
+
+日常直接运行项目根目录的 `run_b_fjsp_experiment.py`，训练结束后会自动导出最后一轮排程甘特图。统一入口为本次输出目录的 `gantt/index.html`；单种子直接展示 7 个案例，多种子先选择对应种子。每个案例同时输出 PNG、任务和成员 CSV、精确排程 JSON，控制台会打印甘特图路径。
+
+补导出历史运行时，可运行 `export_b_fjsp_gantt.py`。入口顶部的 `RUN_DIRECTORY` 指定已完成的实验目录，`INPUT_PATH` 指定这 7 个 demo，`CHECKPOINT_NAME` 默认 `stage2_latest.pt`，对应阶段二最后一次更新。改为 `stage2.pt` 可以查看训练器验证选中的模型。此补导出入口只加载和评估模型，生成图表。
+
+自动导出写入 `save/b_fjsp_experiments/<运行目录>/gantt/`；历史补导出脚本默认写入其下的 `stage2_latest/`。双击对应的 `index.html` 用本机浏览器打开，页面内嵌全部数据，无需启动服务或联网。支持切换案例、筛选工单、隐藏无关设备、放大时间轴、横向滚动、切换业务日期和相对分钟、查看工单流转连线。悬停查看摘要，点击任务查看阶段和批次成员。默认展示业务较完整的 `07_mixed_routes`。
+
+| 图上内容 | 阅读方式 |
+| --- | --- |
+| 纵轴 | 每行一台设备，按工艺类型分组 |
+| 横轴 | 从实例 `schedule_start` 开始的相对分钟，可切换业务时区日期 |
+| 换洗前处理、固有前置、生产、球磨检测、占机转运 | 分别使用红、黄、绿、蓝、紫色，跨班阶段仅在工作窗口内着色 |
+| 任务外框 | 从占机开始到设备释放，跨停班仍保持占机；停班区间会留下浅色间隔 |
+| 灰色背景 | 设备日历停班区间 |
+| 期初不可用条 | 输入规定的设备初始不可用时间，可点击查看关联在制记录 |
+| 工单流转连线 | 选择工单并勾选后显示前后序关系；成员的流转完成时刻包含其不占机后置 |
+| 顶部 F1 / F2 | 独立校验器重算的第一层换洗目标、工单加权生产完工和，均越小越好 |
+| 本轮最晚生产结束 | 本轮生成任务的最后生产结束时刻，与 F2 和设备最终释放时刻分别展示 |
+| 结果来源 | PPO 贪心、PPO 采样、保留基准或烧结重排；重排继续显示父来源，例如“烧结重排 · PPO 贪心” |
+
+新实验使用 greedy_sample_sinter_v1 协议。自动导出直接读取 final_schedules/stage2/ 的精确交付，重新独立验收并核对同轮 final_combined 的 F1/F2 和来源；不会为画图重新随机采样或另选一次。若交付缺失、轮次不符、任务被篡改或来源不一致，会明确报错。
+
+历史实验没有这些交付快照，导出时继续按其旧的 K 次采样加保留基准协议重放，维持旧日志可追溯性。新协议不会偷偷重写旧实验指标。手动导出其他选中模型时按该实验对应的协议复现并核对。
+
+组合排程可能采用保留基准，需要结合页面来源判断 PPO 的贡献；单独评价 PPO 仍需查看日志中的 `ppo_greedy` 和 `ppo_sample`。训练主入口自动导出全部种子。历史补导出脚本若指定总实验目录，默认选择 `seed_0`；补导出其他种子时，把 `RUN_DIRECTORY` 直接指向对应 `seed_*` 子目录。
+
+| 输出文件 | 用途 |
+| --- | --- |
+| index.html / gantt_data.json | 七例交互页面及其数值展示数据 |
+| 每例 gantt.png | 可分享的设备甘特图，完整时间跨度下短任务可能较窄 |
+| 每例 tasks.csv | 每行一个任务，包含全部阶段的开始、结束、有效分钟，以及占机、生产结束、释放的相对和绝对时间 |
+| 每例 members.csv | 每行一个任务成员，包含工单、工序、投入 kg、流转完成分钟和日期，可查看拆批、合批 |
+| 每例 schedule.json | 任务精确小数字符串、结果来源、checkpoint 和更新轮，供复核和后续加工 |
+
+再次导出同一个 checkpoint 会更新其甘特图目录。新增测试 `tests/test_b_fjsp_gantt.py` 覆盖七例参考任务、CSV 时间与数量、HTML 数据转义、同轮指标核对、评估任务回调、策略与基准选择分支和输出目录检查。
+
+### 阶段二奖励、F1 目标掩码与烧结基线
+
+日常训练统一运行项目根目录的 `run_b_fjsp_experiment.py`。阶段二的奖励修正与 F1 目标掩码自动接入主流程；必要的开发测试集中在 `tests/test_b_fjsp_ppo.py`，无需额外的阶段二短对照入口。两轮效果直接用下文的结果比较模块读取已有输出目录。
+
+新增配置位于 `RewardConfig`，新建阶段二会话默认启用：
+
+| 字段或行为 | 含义 |
+| --- | --- |
+| stage2_failure_floor=True | 环境和训练器按实例提高有效失败惩罚 |
+| 有效 failure_penalty | `max(配置惩罚, 工单数 × horizon_min / f2_scale + 1)`；案例 07、scale=10000 时为 19 |
+| f1_target_mask=True | 解码可行且投影 `F1 ≤ 上限+容差` 时才允许策略选择 |
+| F1_TARGET_MASKED | 候选保留任务和目标投影，但因超过目标预算而被屏蔽 |
+| F1_TARGET_EXHAUSTED | 扩展预算内物理解码可行候选均未通过 F1 目标过滤，作为失败关闭 bootstrap |
+
+完整成功回合继续使用 `-F2/f2_scale`，因此成功方案之间的目标顺序不变。有效失败惩罚严格大于完整代价上界，使当前 gamma=1 下未折扣累计回报中的失败结果劣于完整成功。`STEP_LIMIT`、`TIME_LIMIT` 继续按预算截断处理，不应用业务失败惩罚，并按已有条件保留 bootstrap；阶段一的奖励不变。
+
+F1 目标过滤全空时，候选生成器会在原 `max_candidates` 和 `max_expansions` 内继续扩大覆盖，只试排新增候选。不能把目标全空解释成实例全局不可行；此前决策可能已耗尽未来可用的换洗预算。仅增加目标掩码也不保证回合一定完成。
+
+Checkpoint 保存两个新开关及已经解析的有效惩罚。历史文件缺少开关时显式恢复为 False，维持旧奖励和旧掩码，保证历史结果可以继续复现。若要用历史模型按新语义训练，应显式升级配置、清空旧轨迹与旧最佳快照，并从新回合开始。
+
+`b_fjsp.sintering_baseline.ready_priority_sintering(instance, tasks)` 接收独立验收通过的完整排程，保留非末道烧结任务的设备、数量和阶段时间，按末道工单就绪时刻排序，在可行烧结炉中选择预计生产结束最早的方案。大于容量时拆批，设备编号用于稳定打破平局；重建任务统一编号，避免与上游旧编号冲突。输出再次独立验收，并检查 F1 未变。该函数已接入主入口的统一选优，对保留基准、贪心及每条有效采样分别执行；有限日历失败时保留原方案。
+
+训练和评估日志中的 `target_masked_total` 统计实际决策观察中的目标过滤数量，`physical_feasible_total` 统计物理解码可行数量。失败行的 F1/F2 留空，`partial_f1`、`f2_contribution` 保留失败前的累计值。
+
+`tests/test_b_fjsp_ppo.py` 集中覆盖奖励上下界、旧配置兼容、掩码等号和容差、扩展预算、案例 07 历史失败动作、编码掩码一致性、目标耗尽的 GAE/bootstrap、七例十组参考排程的烧结重排，以及阶段二保存恢复。
+
+### 只比较两轮已有运行结果
+
+结果对比独立于训练。在 PyCharm 中打开并直接运行 `b_fjsp/learning/result_comparison.py`，每次只需设置文件底部的 `OLD_DIRECTORY` 和 `NEW_DIRECTORY`。也可调用 `compare_result_directories(old_directory, new_directory)`，默认在新结果目录的 `comparison/` 中写入 `report.md` 和 `differences.csv`。该模块只读取评估 CSV 和已有运行配置，不读取或保存模型，不运行训练，也不建立代码或版本历史。
+
+目录可指向包含 `seed_*` 的实验总目录，或直接包含 `evaluations.csv` 的单运行目录。仍在运行或未成功结束的结果会被拒绝，避免把半轮输出误当成最终结果。
+
+对比按种子、阶段、案例、方法和预算类别配对，各取最后一次评估。报告区分完整交付数与有效采样轨迹数，展示 F1、F2、耗时、来源、结束原因及新增/缺失评估项；存在 `evaluation_trials.csv` 时还会展开同轮实际失败原因。精确 CSV 中，差值为新减旧，目标和耗时的改善百分比为 `(旧-新)/abs(旧)×100`。旧目标为零时百分比留空，失败目标不填零，目标均值只使用两轮都成功的共同案例。预算、种子、F1 上限和评估轮数不一致时会保留差异说明。

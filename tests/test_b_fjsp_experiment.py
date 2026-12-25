@@ -1,23 +1,29 @@
 """训练日志、规则对照、曲线及短实验的正确性测试。"""
 from decimal import Decimal
+from dataclasses import replace
 import json
 import math
 from pathlib import Path
 import random
 from tempfile import TemporaryDirectory
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import torch
 
-from b_fjsp import BusinessSchedulingEnv, CandidateConfig, EpisodeConfig, RewardConfig, load_instance
+from b_fjsp import BusinessSchedulingEnv, CandidateConfig, EpisodeConfig, F1Baseline, RewardConfig, load_instance
 from b_fjsp.encoding import EncoderConfig, FeatureSchema
 from b_fjsp.learning.baselines import (RULE_METHODS, benchmark_trials, choose_rule,
-                                      compare_results, evaluation_seed, summarize_trials)
+                                      compare_results, evaluation_seed, select_final_schedule, summarize_trials)
+from b_fjsp.gantt import export_experiment_gantts
 from b_fjsp.learning.curves import generate_curves, metric_series, read_csv, read_jsonl
 from b_fjsp.learning.experiment import ExperimentConfig, load_reference_metrics, run_experiment
 from b_fjsp.learning.ppo import PPOConfig
 from b_fjsp.learning.run_logging import RunLogger
-from b_fjsp.learning.trainer import BusinessPPOTrainer
+from b_fjsp.learning.trainer import BusinessPPOTrainer, ScheduleSolution
+from b_fjsp.schedule_validator import validate_schedule
+from validate_b_fjsp_schedule import build_reference_schedules
 from validate_b_fjsp_experiment import validate_output
 
 ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
@@ -166,12 +172,110 @@ class ExperimentTests(unittest.TestCase):
                     self.assertEqual(row["budget_class"], "composite")
                     self.assertGreater(float(row["baseline_preparation_seconds"]), 0)
                     self.assertGreater(float(row["elapsed_seconds"]), float(row["baseline_preparation_seconds"]))
+                    self.assertEqual(row["trajectory_budget"], "3")
+                    self.assertEqual(row["selection_protocol"], "greedy_sample_sinter_v1")
+                    self.assertTrue(row["selected_candidate_id"])
+            # 自动导出必须读取已保存的精确交付；一旦重新采样，本测试立即失败。
+            with patch("b_fjsp.gantt.benchmark_trials", side_effect=AssertionError("甘特图不能另选一次")):
+                charts = export_experiment_gantts(directory, self.instances)
+            chart_data = json.loads((charts / "gantt_data.json").read_text())
+            final = {r["instance_id"]: r for r in rows if r["stage"] == "stage2"
+                     and r["method"] == "final_combined" and r["update"] == "1"}
+            self.assertEqual(len(chart_data["cases"]), 7)
+            for case in chart_data["cases"]:
+                row = final[case["id"]]
+                self.assertEqual(case["source"], row["source"])
+                self.assertEqual(case["parent_source"] or "", row["parent_source"])
+                self.assertEqual(Decimal(case["f1"]), Decimal(row["f1"]))
+                self.assertEqual(Decimal(case["f2"]), Decimal(row["f2"]))
+                self.assertTrue(case["recorded_metrics_match"])
+                self.assertTrue((charts / case["id"] / "gantt.png").is_file())
+            self.assertTrue(read_jsonl(Path(directory)/"seed_0"/"selection_audit.jsonl"))
             self.assertTrue(any(r["cached"] == "True" for r in rows))
             self.assertTrue(any(r["reference_f1"] for r in rows))
             status = json.loads((Path(directory) / "seed_0" / "run_status.json").read_text())
             self.assertEqual(status["status"], "completed")
             with self.assertRaises(FileExistsError):
                 run_experiment(self.instances, directory, config)
+
+    def final_fixture(self, offset=0):
+        """用常规案例构造可控的完整方案，整体延后可形成确定的劣解。"""
+        instance, scenarios = build_reference_schedules(ROOT/"01_regular")
+        tasks = scenarios[0][1]
+        if offset:
+            tasks = tuple(replace(t, occupation_start_min=t.occupation_start_min+offset,
+                production_end_min=t.production_end_min+offset, release_min=t.release_min+offset,
+                phases=tuple(replace(p, start_min=p.start_min+offset, end_min=p.end_min+offset) for p in t.phases),
+                members=tuple(replace(m, flow_ready_min=m.flow_ready_min+offset) for m in t.members)) for t in tasks)
+        report = validate_schedule(instance, tasks)
+        self.assertTrue(report.valid and report.complete)
+        return instance, ScheduleSolution(instance.config.instance_id, tasks, report, "test_baseline")
+
+    def trajectory(self, tasks, method="ppo_greedy", *, complete=True, trial=0):
+        """构造选优器输入，只提供状态与轨迹编号，目标必须由独立验收重算。"""
+        return dict(method=method, complete=complete, trial=trial, trial_seed=123,
+                    episode_status="COMPLETED" if complete else "F1_TARGET_EXHAUSTED"), tasks
+
+    def test_final_selection_includes_greedy_and_preserves_trial_source(self):
+        """采样失败时可选贪心；采样更优时保留其原始轨迹编号与种子。"""
+        instance, baseline = self.final_fixture(500)
+        _, best = self.final_fixture()
+        _, middle = self.final_fixture(100)
+        with patch("b_fjsp.learning.baselines.ready_priority_sintering",
+                   side_effect=lambda instance, tasks: SimpleNamespace(tasks=tasks)):
+            greedy = select_final_schedule(instance, baseline,
+                [self.trajectory(best.tasks), self.trajectory((), "ppo_sample", complete=False)], RewardConfig())
+            self.assertEqual(greedy.winner.source, "ppo_greedy")
+            self.assertEqual(greedy.valid_trajectories, 1)
+            self.assertEqual(greedy.trajectory_count, 2)
+            sampled = select_final_schedule(instance, baseline,
+                [self.trajectory(middle.tasks), self.trajectory(best.tasks, "ppo_sample", trial=2)], RewardConfig())
+            self.assertEqual(sampled.winner.source, "ppo_sample")
+            self.assertEqual(sampled.winner.trial, 2)
+            self.assertEqual(sampled.winner.trial_seed, 123)
+
+    def test_sintering_runs_on_every_valid_model_schedule(self):
+        """基准、贪心和每条有效采样都重排，模型后处理改善时记录父来源。"""
+        instance, baseline = self.final_fixture(500)
+        _, best = self.final_fixture()
+        _, sample = self.final_fixture(100)
+        result = select_final_schedule(instance, baseline,
+            [self.trajectory(best.tasks), self.trajectory(sample.tasks, "ppo_sample"),
+             self.trajectory((), "ppo_sample", complete=False, trial=1)], RewardConfig())
+        self.assertEqual(result.postprocess_attempts, 3)
+        self.assertEqual(len(result.postprocessed), 3)
+        self.assertEqual(result.winner.source, "ready_sinter")
+        self.assertEqual(result.winner.parent_source, "ppo_greedy")
+        self.assertEqual(result.winner.key[1], 470)
+        self.assertTrue(result.winner.report.valid and result.winner.report.complete)
+
+    def test_postprocess_failure_or_worse_result_keeps_original(self):
+        """重排失败、非法或目标更差时，原始完整排程仍可交付。"""
+        instance, baseline = self.final_fixture(500)
+        _, best = self.final_fixture()
+        _, worse = self.final_fixture(1000)
+        for replacement in (ValueError("有限日历耗尽"), SimpleNamespace(tasks=()), SimpleNamespace(tasks=worse.tasks)):
+            kwargs = dict(side_effect=replacement) if isinstance(replacement, Exception) else dict(return_value=replacement)
+            with patch("b_fjsp.learning.baselines.ready_priority_sintering", **kwargs):
+                result = select_final_schedule(instance, baseline, [self.trajectory(best.tasks)], RewardConfig())
+            self.assertEqual(result.winner.source, "ppo_greedy")
+            self.assertEqual(result.winner.key, best.key)
+
+    def test_invalid_and_over_cap_candidates_are_rejected(self):
+        """完整标记不能绕过独立校验，超过冻结上限的完整方案也不能入选。"""
+        instance, baseline = self.final_fixture()
+        result = select_final_schedule(instance, baseline, [self.trajectory(())], RewardConfig())
+        rejected = [a for a in result.audit if a["source"] == "ppo_greedy"]
+        self.assertEqual(rejected[0]["reason"], "independent_validation_failed")
+        instance, scenarios = build_reference_schedules(ROOT/"07_mixed_routes")
+        good, bad = scenarios[0][1], scenarios[1][1]
+        report = validate_schedule(instance, good)
+        baseline = ScheduleSolution(instance.config.instance_id, good, report, "test_baseline")
+        config = RewardConfig(stage="stage2", baseline=F1Baseline(instance.config.instance_id,
+            instance.config.rule_version, instance.config.objective, report.recomputed_metrics["f1"]))
+        result = select_final_schedule(instance, baseline, [self.trajectory(bad)], config)
+        self.assertIn("f1_limit_exceeded", [a.get("reason") for a in result.audit])
+        self.assertLessEqual(result.winner.key[0], config.baseline.f1_limit)
 
     def test_config_rejects_accidental_invalid_budget(self):
         """种子与长度须明确有效，默认配置仅单种子两次更新。"""

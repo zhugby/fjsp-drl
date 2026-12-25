@@ -146,7 +146,9 @@ class RolloutCollector:
                                              episode_config=self.episode_config)
             self._episode_started = monotonic()
             self._episode_stats = dict(objective_reward=0.0, failure_reward=0.0,
-                                       candidate_total=0, feasible_total=0, truncated_budget_steps=0)
+                                       candidate_total=0, feasible_total=0, truncated_budget_steps=0,
+                                       target_masked_total=0, physical_feasible_total=0,
+                                       effective_failure_penalty=str(self.env.reward_config.failure_penalty))
             self.observation, self.info = self.env.reset(seed=self.episode_id)
             if self.info["action_available"]:
                 return
@@ -174,6 +176,7 @@ class RolloutCollector:
             before_step = self.observation.decision_step
             candidate_count = len(self.observation.candidates)
             feasible_count = sum(self.observation.action_mask)
+            target_masked_count = sum(c.status == "F1_TARGET_MASKED" for c in self.observation.candidates)
             budget_truncated = self.info["candidate_coverage"]["budget_truncated"]
             next_observation, reward, terminated, truncated, info = self.env.step(decision.action_index)
             self.observation, self.info = next_observation, info
@@ -191,6 +194,8 @@ class RolloutCollector:
             self._episode_stats["failure_reward"] += float(info["reward_components"].failure_reward)
             self._episode_stats["candidate_total"] += candidate_count
             self._episode_stats["feasible_total"] += feasible_count
+            self._episode_stats["target_masked_total"] += target_masked_count
+            self._episode_stats["physical_feasible_total"] += feasible_count + target_masked_count
             self._episode_stats["truncated_budget_steps"] += int(budget_truncated)
             with torch.no_grad():
                 next_value = float(self.policy.value(self._encode().to(self.policy.device))[0]) if info["bootstrap_allowed"] else 0.0

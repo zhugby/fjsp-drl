@@ -8,7 +8,7 @@ import torch
 from ..candidates import CandidateConfig
 from ..encoding import EncoderConfig, FeatureSchema, build_encoding_input, build_graph_template
 from ..environment import BusinessSchedulingEnv, EpisodeConfig
-from ..rewards import F1Baseline, RewardConfig
+from ..rewards import F1Baseline, RewardConfig, resolve_reward_config
 from ..schedule_validator import validate_schedule
 from .checkpoint import (instance_signature, load_checkpoint, save_checkpoint,
                          task_from_dict, task_to_dict)
@@ -124,7 +124,7 @@ class BusinessPPOTrainer:
             BusinessSchedulingEnv(instance, reward_config=config)
             if stage == "stage2" and config.baseline.f1_limit != self.baselines[key].key[0]:
                 raise ValueError("阶段二基准上限与保留完整方案不一致")
-            self.reward_configs[key] = config
+            self.reward_configs[key] = resolve_reward_config(instance, config)
         self.collector = self._make_collector()
 
     def _make_collector(self, cursor=0, episode_id=0):

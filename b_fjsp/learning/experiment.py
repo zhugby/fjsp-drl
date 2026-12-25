@@ -12,11 +12,11 @@ from time import monotonic
 import torch
 
 from ..encoding import EncoderConfig
-from ..schedule_validator import validate_schedule
-from .baselines import RULE_METHODS, benchmark_trials, compare_results, summarize_trials
-from .checkpoint import instance_signature, reward_to_dict
+from .baselines import (FINAL_SELECTION_PROTOCOL, RULE_METHODS, benchmark_trials,
+                        compare_results, select_final_schedule, summarize_trials)
+from .checkpoint import instance_signature, reward_to_dict, task_to_dict
 from .ppo import PPOConfig
-from .run_logging import RunLogger
+from .run_logging import RunLogger, plain
 from .trainer import BusinessPPOTrainer
 
 
@@ -74,11 +74,15 @@ class ExperimentEvaluation:
                     stage=self.trainer.stage, update=update, samples=samples, instance_id=instance_id,
                     reference_f1=reference.get("f1"), reference_f2=reference.get("f2"))
 
-    def trials(self, instance, method, policy, attempts, context):
+    def trials(self, instance, method, policy, attempts, context, captures=None):
         """写出每一条原始评估轨迹，失败原因不会被最佳轨迹汇总掩盖。"""
+        schedules = []
         rows = benchmark_trials(instance, self.trainer.reward_configs[instance.config.instance_id],
                                 self.trainer.candidate_config, self.trainer.episode_config,
-                                method, attempts=attempts, seed=self.config.evaluation_seed, policy=policy)
+                                method, attempts=attempts, seed=self.config.evaluation_seed, policy=policy,
+                                on_schedule=(lambda tasks, report: schedules.append(tasks)) if captures is not None else None)
+        if captures is not None:
+            captures.extend(zip(rows, schedules))
         for row in rows:
             self.logger.append_evaluation("evaluation_trials.csv", {
                 **context, **row, "budget_class": "single" if attempts == 1 else "multi"})
@@ -108,29 +112,68 @@ class ExperimentEvaluation:
         self.cache[key] = deepcopy(rows)
         return rows
 
-    def combined(self, instance, policy_row):
-        """与已验收基准字典序选优，组合时间包含基准准备及全部策略尝试。"""
-        started = monotonic()
-        baseline = self.trainer.baselines[instance.config.instance_id]
-        report = validate_schedule(instance, baseline.tasks)
-        if not report.valid:
-            raise ValueError("实验基准独立验收失败")
-        values = report.recomputed_metrics
+    def combined(self, instance, policy_row, trajectories, context):
+        """统一选优并保存本轮精确任务，甘特图直接使用该交付而不另选一遍。"""
+        key = instance.config.instance_id
+        baseline = self.trainer.baselines[key]
+        config = self.trainer.reward_configs[key]
+        selection = select_final_schedule(instance, baseline, trajectories, config)
+        winner = selection.winner
+        values = winner.report.recomputed_metrics
+        spent = sum(row["elapsed_seconds"] for row, _ in trajectories)
         result = dict(policy_row)
-        if not policy_row["complete"] or (values["f1"], values["f2"]) < (policy_row["f1"], policy_row["f2"]):
-            cap = self.trainer.reward_configs[instance.config.instance_id].baseline
-            result.update(complete=True, quantity_complete=True, independent_valid=True,
-                          episode_status="COMPLETED", source="retained_baseline",
-                          f1=values["f1"], f2=values["f2"], wash_count=values["wash_count"],
-                          change_count=values["change_count"], change_and_wash_min=values["change_and_wash_min"],
-                          max_wash_interval_min=values["max_wash_interval_min"],
-                          remaining_qty_kg={}, within_limit=(values["f1"] <= cap.f1_limit) if cap else None,
-                          cumulative_reward=None, objective_reward=None, failure_reward=None,
-                          decision_steps=None)
-        result.update(method="final_combined", budget_class="composite",
+        result.update(method="final_combined", budget_class="composite", complete=True,
+                      quantity_complete=True, independent_valid=True, episode_status="COMPLETED",
+                      **winner.provenance(), f1=values["f1"], f2=values["f2"],
+                      wash_count=values["wash_count"], change_count=values["change_count"],
+                      change_and_wash_min=values["change_and_wash_min"],
+                      max_wash_interval_min=values["max_wash_interval_min"],
+                      within_limit=True if config.baseline else None, remaining_qty_kg={},
+                      trials=selection.trajectory_count, valid_trials=selection.valid_trajectories,
+                      trajectory_budget=selection.trajectory_count,
+                      trajectory_success_rate=selection.valid_trajectories/selection.trajectory_count,
+                      candidate_total=sum(r["candidate_total"] for r, _ in trajectories),
+                      feasible_total=sum(r["feasible_total"] for r, _ in trajectories),
+                      target_masked_total=sum(r.get("target_masked_total", 0) for r, _ in trajectories),
+                      physical_feasible_total=sum(r.get("physical_feasible_total", 0) for r, _ in trajectories),
+                      cumulative_reward=None, objective_reward=None, failure_reward=None,
+                      partial_f1=None, f2_contribution=None, decision_steps=None,
+                      postprocess_attempts=selection.postprocess_attempts,
+                      postprocess_valid=len(selection.postprocessed),
+                      postprocess_seconds=selection.postprocess_seconds,
+                      selection_candidates=sum(r["accepted"] for r in selection.audit),
+                      selection_seconds=selection.selection_seconds,
                       baseline_preparation_seconds=baseline.preparation_seconds,
-                      elapsed_seconds=policy_row["elapsed_seconds"] + baseline.preparation_seconds + monotonic() - started)
-        return result
+                      elapsed_seconds=spent+baseline.preparation_seconds+selection.selection_seconds)
+        self.logger.append_json("selection_audit.jsonl", dict(
+            **context, **winner.provenance(), candidates=selection.audit,
+            postprocess_attempts=selection.postprocess_attempts, trajectory_budget=selection.trajectory_count))
+        directory = self.logger.directory / "final_schedules" / self.trainer.stage
+        directory.mkdir(parents=True, exist_ok=True)
+        if key in (".", "..") or "/" in key or "\\" in key:
+            raise ValueError("实例 ID 不能作为排程文件名")
+        saved = dict(instance_id=key, stage=self.trainer.stage, update=context["update"],
+                     **winner.provenance(), metrics=values, baseline_origin=baseline.source,
+                     trial_count=selection.trajectory_count, valid_trials=selection.valid_trajectories,
+                     postprocess_attempts=selection.postprocess_attempts,
+                     postprocess_valid=len(selection.postprocessed),
+                     tasks=[task_to_dict(task) for task in winner.tasks])
+        (directory / f"{key}.json").write_text(json.dumps(plain(saved), ensure_ascii=False, indent=2), encoding="utf-8")
+        # 单列最佳烧结重排；其输入已消耗贪心加 K 次采样预算，不计为新的模型轨迹。
+        post = dict(result, method="ready_sinter", budget_class="postprocess",
+                    trajectory_budget=0, trials=0, valid_trials=0, trajectory_success_rate=None,
+                    input_trajectory_budget=selection.trajectory_count)
+        if selection.postprocessed:
+            best = min(selection.postprocessed, key=lambda c: (*c.key, c.candidate_id))
+            post.update(best.provenance())
+            for name in ("f1", "f2", "wash_count", "change_count", "change_and_wash_min", "max_wash_interval_min"):
+                post[name] = best.report.recomputed_metrics[name]
+        else:
+            post.update(complete=False, quantity_complete=False, independent_valid=False,
+                        episode_status="POSTPROCESS_NO_SOLUTION", source="ready_sinter", parent_source=None,
+                        f1=None, f2=None, within_limit=None, selected_candidate_id=None,
+                        selected_trial=None, selected_trial_seed=None)
+        return result, post
 
     def evaluate(self, update, samples):
         """逐实例写出单轨迹、多轨迹和组合结果，比较字段不混用推理预算。"""
@@ -139,10 +182,11 @@ class ExperimentEvaluation:
             key = instance.config.instance_id
             context = self.context(key, update, samples)
             fixed = self.fixed_baselines(instance, context)
-            greedy = self.trials(instance, "ppo_greedy", self.trainer.policy, 1, context)
+            trajectories = []
+            greedy = self.trials(instance, "ppo_greedy", self.trainer.policy, 1, context, trajectories)
             sampled = self.trials(instance, "ppo_sample", self.trainer.policy,
-                                   self.config.search_attempts, context)
-            combined = self.combined(instance, sampled)
+                                   self.config.search_attempts, context, trajectories)
+            combined, postprocessed = self.combined(instance, sampled, trajectories, context)
             old = self.best_policy.get(key)
             historical = dict(sampled) if old is None or compare_results(sampled, old) == "win" else dict(old)
             historical.update(
@@ -157,7 +201,7 @@ class ExperimentEvaluation:
             self.best_policy[key] = historical
             # 固定采用现有最早释放规则作为成对参照，其他规则单独保留完整结果。
             reference_rule = fixed["earliest_release"]
-            rows = [*fixed.values(), greedy, sampled, historical, combined]
+            rows = [*fixed.values(), greedy, sampled, historical, postprocessed, combined]
             for row in rows:
                 initial = fixed["initial_sample"] if row["budget_class"] in ("multi", "composite", "historical") else fixed["initial_greedy"]
                 enriched = {**context, **row, "vs_initial": compare_results(row, initial),
@@ -191,7 +235,8 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
                         input_signatures={i.config.instance_id: instance_signature(i) for i in instances},
                         internal_validation_seed=0,
                         internal_selection_protocol="one greedy plus K-1 sampled trajectories",
-                        evaluation_protocol="single vs single; K sampled vs K sampled; composite separately")
+                        final_selection_protocol=FINAL_SELECTION_PROTOCOL,
+                        evaluation_protocol="single vs single; K sampled vs K sampled; composite uses 1 greedy + K samples + retained + sintering")
         logger = RunLogger(folder, manifest)
         started = monotonic()
         try:

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>车间排程甘特图</title>
+<style>
+:root{--ink:#183341;--muted:#607986;--line:#d8e2e6;--teal:#087f79;--bg:#f4f7f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;font-size:14px}
+header{padding:24px 30px 17px;border-bottom:1px solid var(--line);background:#fff}h1{margin:0;font-size:25px;letter-spacing:-.7px}header p{margin:7px 0 0;color:var(--muted);font-size:12px}
+main{padding:20px 30px 30px;max-width:2000px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px;flex-wrap:wrap}.field{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}
+select,button{font:inherit;border:1px solid #bdced5;border-radius:6px;padding:8px 10px;background:white;color:var(--ink)}button{cursor:pointer}button:hover{border-color:var(--teal);color:var(--teal)}
+select{max-width:460px}.source{font-size:12px;color:#17675f;background:#e4f3ee;padding:8px 12px;border-radius:6px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:15px 18px}.card label{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}.value{font-size:25px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.unit{font-size:12px;color:var(--muted);margin-left:5px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:15px}.chart,.details{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 15px;border-bottom:1px solid var(--line);font-size:12px}.controls select{padding:5px 7px}.controls input[type=range]{width:105px;accent-color:var(--teal)}.controls input[type=checkbox]{accent-color:var(--teal)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:11px 15px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line)}.legend span{display:flex;gap:5px;align-items:center}.swatch{display:inline-block;width:13px;height:10px;border-radius:2px}
+.timeline{overflow:auto;max-height:68vh;min-height:210px;position:relative}canvas{display:block;cursor:pointer}.detail-title{padding:16px;border-bottom:1px solid var(--line);background:#f9fbfb}.detail-title h2{margin:0 0 5px;font-size:17px}.detail-title p{margin:0;color:var(--muted);font-size:12px}
+.detail-body{padding:14px 16px;max-height:70vh;overflow:auto}.kv{display:grid;grid-template-columns:94px 1fr;gap:8px;font-size:12px;margin:0 0 14px}.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums}.detail-body h3{font-size:12px;margin:18px 0 8px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #e7edef;vertical-align:top}th{font-weight:500;color:var(--muted)}.note{font-size:11px;line-height:1.7;color:var(--muted);margin:13px 0 0}.downloads{display:flex;gap:12px;margin-top:12px;font-size:12px}a{color:var(--teal)}
+.tooltip{position:fixed;z-index:5;pointer-events:none;background:#183341;color:#fff;padding:10px 13px;border-radius:7px;font-size:12px;line-height:1.7;max-width:360px;white-space:pre-line;box-shadow:0 5px 20px #18334125;display:none}
+footer{margin-top:14px;color:var(--muted);font-size:11px;line-height:1.8}
+@media(max-width:1100px){.workspace{grid-template-columns:1fr}.detail-body{max-height:none}.cards{grid-template-columns:repeat(2,1fr)}main,header{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header><h1>车间排程甘特图</h1><p id="provenance"></p></header>
+<main>
+<div class="top"><label class="field">案例<select id="caseSelect"></select></label><div class="source" id="source"></div></div>
+<div class="cards">
+ <div class="card"><label>第一层换洗目标 F1</label><span class="value" id="f1"></span></div>
+ <div class="card"><label>工单加权完工和 F2</label><span class="value" id="f2"></span><span class="unit">min</span></div>
+ <div class="card"><label>洗塔 / 换型次数</label><span class="value" id="switches"></span></div>
+ <div class="card"><label>本轮最晚生产结束</label><span class="value" id="finish"></span><span class="unit">min</span></div>
+</div>
+<div class="workspace">
+<section class="chart">
+ <div class="controls">
+  <label class="field">工单<select id="jobSelect"><option value="">全部工单</option></select></label>
+  <label class="field">时间<select id="timeMode"><option value="minutes">相对分钟</option><option value="date">业务日期</option></select></label>
+  <label class="field">缩放<input type="range" id="zoom" min="1" max="6" step=".25" value="1"></label>
+  <button id="fit">适配全程</button>
+  <label><input type="checkbox" id="related">只显示相关设备</label>
+  <label><input type="checkbox" id="links">工单流转连线</label>
+ </div>
+ <div class="legend" id="legend"></div>
+ <div class="timeline" id="timeline"><canvas id="canvas" role="img" aria-label="按设备展示的可交互排程甘特图"></canvas></div>
+</section>
+<aside class="details"><div class="detail-title"><h2 id="detailTitle">任务详情</h2><p id="detailSubtitle">点击任务查看阶段和成员</p></div><div class="detail-body" id="detailBody"></div></aside>
+</div>
+<div class="downloads"><a id="pngLink">静态甘特图 PNG</a><a id="tasksLink">任务明细 CSV</a><a id="membersLink">任务成员 CSV</a><a id="jsonLink">精确排程 JSON</a></div>
+<footer id="footnote"></footer>
+</main>
+<div class="tooltip" id="tooltip"></div>
+<script id="data" type="application/json">__GANTT_DATA__</script>
+<script>
+"use strict";
+// 数据内嵌，双击 HTML 即可使用，不需要服务器或外部网络资源。
+const data=JSON.parse(document.getElementById("data").textContent);
+const el=id=>document.getElementById(id);
+const ctx=el("canvas").getContext("2d");
+const timeline=el("timeline");
+const LEFT=156, HEADER=57, ROW=62;
+let current, selected=null, hitBoxes=[], machineRows=[], scale=1, plotSpan=1;
+const numeric=(n,d=1)=>Number(n).toLocaleString("zh-CN",{maximumFractionDigits:d});
+function absolute(minute){
+ const date=new Date(new Date(current.schedule_start).getTime()+Number(minute)*60000);
+ return new Intl.DateTimeFormat("zh-CN",{timeZone:current.timezone,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(date);
+}
+function displayTime(minute){return numeric(minute)+" min · "+absolute(minute)}
+function jobIds(task){return [...new Set(task.members.map(m=>m.job_id))]}
+function matches(task){return !el("jobSelect").value||jobIds(task).includes(el("jobSelect").value)}
+function text(parent,tag,value,className){
+ const node=document.createElement(tag);node.textContent=value;if(className)node.className=className;parent.appendChild(node);return node;
+}
+function addTable(parent,headers,rows){
+ const table=document.createElement("table"),head=document.createElement("tr");
+ headers.forEach(h=>text(head,"th",h));table.appendChild(head);
+ rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(v=>text(tr,"td",v));table.appendChild(tr)});
+ parent.appendChild(table);
+}
+function phaseName(phase,task){
+ if(phase.kind==="pretreatment"){
+  const wash=current.wash_events.some(e=>e.machine_id===task.machine_id&&Number(e.start_min)===task.occupation_start_min);
+  return wash?"洗塔":phase.work_min>0?"换型":"无换洗";
+ }
+ return data.phase_names[phase.kind];
+}
+function showDetail(task){
+ selected=task;el("detailBody").replaceChildren();
+ if(task.initial){
+  el("detailTitle").textContent=task.machine.id+" · 期初不可用";
+  el("detailSubtitle").textContent=task.machine.name;
+  const dl=document.createElement("dl");dl.className="kv";
+  text(dl,"dt","预计可用");text(dl,"dd",displayTime(task.machine.available_min));
+  el("detailBody").appendChild(dl);
+  const records=current.initial_operations.filter(o=>o.machine_id===task.machine.id);
+  addTable(el("detailBody"),["工单 / 工序","状态","预计流转"],records.map(o=>[o.job_id+" / "+o.operation_id,o.status==="in_progress"?"在制":"库存覆盖",displayTime(o.flow_ready_min)]));
+  text(el("detailBody"),"p","灰色区间表示输入规定的期初不可用时间，已有在制生产起点由现场历史确定。","note");draw();return;
+ }
+ el("detailTitle").textContent=task.task_id+" · "+task.operation_name;
+ el("detailSubtitle").textContent=task.machine_id+" · "+jobIds(task).join(" / ");
+ const dl=document.createElement("dl");dl.className="kv";
+ const setup=task.phases.find(p=>p.kind==="setup"), production=task.phases.find(p=>p.kind==="production");
+ [["占机开始",task.occupation_start_min],["固有前置开始",setup.start_min],["生产开始",production.start_min],["生产结束",task.production_end_min],["设备释放",task.release_min]].forEach(([name,value])=>{text(dl,"dt",name);text(dl,"dd",displayTime(value))});
+ el("detailBody").appendChild(dl);
+ text(el("detailBody"),"h3","本任务成员");
+ addTable(el("detailBody"),["工单 / 工序","投入 kg","流转完成"],task.members.map(m=>[m.job_id+" / "+m.operation_id,numeric(m.qty_kg),displayTime(m.flow_ready_min)]));
+ text(el("detailBody"),"h3","加工阶段");
+ addTable(el("detailBody"),["阶段","起止 min","有效分钟"],task.phases.filter(p=>p.work_min>0).map(p=>[phaseName(p,task),numeric(p.start_min)+" — "+numeric(p.end_min),numeric(p.work_min)]));
+ text(el("detailBody"),"p","生产结束用于计算 F2。设备释放包含占机转运；成员流转完成还包含各自不占机后置。停班期间任务保持占机。","note");
+ draw();
+}
+function visibleMachines(){
+ const job=el("jobSelect").value;
+ if(!job||!el("related").checked)return current.machines;
+ const ids=new Set(current.tasks.filter(matches).map(t=>t.machine_id));
+ current.initial_operations.filter(o=>o.job_id===job&&o.machine_id).forEach(o=>ids.add(o.machine_id));
+ return current.machines.filter(m=>ids.has(m.id));
+}
+function draw(){
+ if(!current)return;
+ machineRows=visibleMachines();hitBoxes=[];
+ const zoom=Number(el("zoom").value), viewWidth=Math.max(620,timeline.clientWidth);
+ plotSpan=Math.ceil((current.span*1.035)/60)*60;
+ const plotWidth=Math.min(14000,Math.max(500,viewWidth-LEFT-24)*zoom);
+ const width=LEFT+plotWidth+24,height=HEADER+machineRows.length*ROW+15,dpr=Math.min(window.devicePixelRatio||1,2);
+ const canvas=el("canvas");canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+ canvas.style.width=width+"px";canvas.style.height=height+"px";ctx.scale(dpr,dpr);
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);scale=plotWidth/plotSpan;
+ const x=t=>LEFT+Number(t)*scale, headerY=timeline.scrollTop, stickyX=timeline.scrollLeft;
+ const positions=new Map();
+ machineRows.forEach((m,i)=>{
+  const y=HEADER+i*ROW;
+  ctx.fillStyle=i%2?"#f9fbfc":"#fff";ctx.fillRect(0,y,width,ROW);
+  let cursor=0;
+  ctx.fillStyle="#e9eef1";
+  m.windows.forEach(([a,b])=>{if(cursor<Math.min(a,plotSpan))ctx.fillRect(x(cursor),y+1,(Math.min(a,plotSpan)-cursor)*scale,ROW-2);cursor=Math.max(cursor,b)});
+  if(cursor<plotSpan)ctx.fillRect(x(cursor),y+1,(plotSpan-cursor)*scale,ROW-2);
+  ctx.strokeStyle="#e8eef0";ctx.beginPath();ctx.moveTo(0,y+ROW);ctx.lineTo(width,y+ROW);ctx.stroke();
+  if(m.available_min>0){
+   ctx.fillStyle="#acbac7";ctx.fillRect(x(0),y+18,m.available_min*scale,26);
+   ctx.strokeStyle="#798c9d";ctx.strokeRect(x(0),y+18,m.available_min*scale,26);
+   hitBoxes.push({x:x(0),end:x(m.available_min),top:y+18,bottom:y+44,task:{initial:true,machine:m}});
+  }
+  current.tasks.filter(t=>t.machine_id===m.id).forEach(task=>{
+   const start=x(task.occupation_start_min),end=x(task.release_min),top=y+15;
+   ctx.globalAlpha=matches(task)?1:.15;
+   ctx.fillStyle="#f3f6f8";ctx.fillRect(start,top,Math.max(1,end-start),32);
+   task.phases.forEach(phase=>{
+    ctx.fillStyle=data.phase_colors[phase.kind];
+    m.windows.forEach(([a,b])=>{const left=Math.max(a,phase.start_min),right=Math.min(b,phase.end_min);if(right>left)ctx.fillRect(x(left),top+1,(right-left)*scale,30)});
+   });
+   ctx.strokeStyle=selected&&!selected.initial&&selected.task_id===task.task_id?"#052f43":"#667e8e";
+   ctx.lineWidth=selected&&!selected.initial&&selected.task_id===task.task_id?2.4:.8;
+   ctx.strokeRect(start,top,Math.max(1,end-start),32);ctx.lineWidth=1;
+   const label=jobIds(task).join("+");ctx.font="11px -apple-system,sans-serif";ctx.fillStyle="#123541";
+   if(ctx.measureText(label).width<end-start-8)ctx.fillText(label,start+5,top+20);
+   ctx.globalAlpha=1;positions.set(task.task_id,{y:top+16,task});
+   hitBoxes.push({x:start,end,top,bottom:top+32,task});
+  });
+ });
+ // 仅在指定工单后显示前后序流转关系，避免全车间连线遮挡任务。
+ const job=current.jobs.find(j=>j.id===el("jobSelect").value);
+ if(job&&el("links").checked){
+  ctx.strokeStyle="#24445a";ctx.fillStyle="#24445a";ctx.setLineDash([4,3]);ctx.lineWidth=1.3;
+  for(let i=1;i<job.operations.length;i++){
+   const prev=current.tasks.filter(t=>t.members.some(m=>m.operation_id===job.operations[i-1]));
+   const next=current.tasks.filter(t=>t.members.some(m=>m.operation_id===job.operations[i]));
+   prev.forEach(p=>next.forEach(n=>{
+    const from=positions.get(p.task_id),to=positions.get(n.task_id);if(!from||!to)return;
+    const member=p.members.find(m=>m.operation_id===job.operations[i-1]);
+    const gate=n.operation_code==="Z0549"?n.phases.find(s=>s.kind==="setup").start_min:n.occupation_start_min;
+    ctx.beginPath();ctx.moveTo(x(member.flow_ready_min),from.y);ctx.lineTo(x(gate),to.y);ctx.stroke();
+    ctx.beginPath();ctx.arc(x(gate),to.y,3,0,Math.PI*2);ctx.fill();
+   }));
+  }ctx.setLineDash([]);ctx.lineWidth=1;
+ }
+ // 坐标头与设备名在滚动时重画到可见位置，保持分析上下文。
+ const raw=plotSpan/Math.max(4,plotWidth/140),unit=10**Math.floor(Math.log10(raw));
+ const step=[1,2,5,10].map(n=>n*unit).find(n=>n>=raw);
+ ctx.font="11px -apple-system,sans-serif";
+ for(let t=0;t<=plotSpan;t+=step){
+  ctx.strokeStyle="#cbd8df66";ctx.beginPath();ctx.moveTo(x(t),headerY+HEADER);ctx.lineTo(x(t),height);ctx.stroke();
+ }
+ ctx.fillStyle="#f5f9fa";ctx.fillRect(0,headerY,width,HEADER);ctx.fillStyle="#496675";
+ for(let t=0;t<=plotSpan;t+=step){
+  const label=el("timeMode").value==="date"?absolute(t):numeric(t,0)+" min";
+  ctx.fillText(label,x(t)+4,headerY+31);
+ }
+ ctx.fillStyle="#f5f9fa";ctx.fillRect(stickyX,headerY,LEFT,HEADER);
+ ctx.fillStyle="#244657";ctx.font="12px -apple-system,sans-serif";ctx.fillText("设备 / 工序",stickyX+15,headerY+31);
+ // 设备名限制在表头以下，纵向滚动半行时也不会覆盖时间轴。
+ ctx.save();ctx.beginPath();ctx.rect(stickyX,headerY+HEADER,LEFT,height);ctx.clip();
+ machineRows.forEach((m,i)=>{
+  const y=HEADER+i*ROW;if(y+ROW<=headerY+HEADER)return;
+  ctx.fillStyle=i%2?"#f9fbfc":"#fff";ctx.fillRect(stickyX,y,LEFT,ROW);
+  ctx.fillStyle="#1e4053";ctx.font="bold 12px -apple-system,sans-serif";ctx.fillText(m.id,stickyX+15,y+25);
+  ctx.fillStyle="#69818d";ctx.font="10px -apple-system,sans-serif";ctx.fillText(m.name.replace(m.id,"").trim().slice(0,15),stickyX+15,y+42);
+ });
+ ctx.restore();
+ ctx.strokeStyle="#cbd8df";ctx.beginPath();ctx.moveTo(stickyX+LEFT,headerY);ctx.lineTo(stickyX+LEFT,height);ctx.stroke();
+}
+function setCase(id){
+ current=data.cases.find(c=>c.id===id);selected=null;timeline.scrollLeft=0;timeline.scrollTop=0;el("zoom").value=1;
+ el("jobSelect").replaceChildren();const all=document.createElement("option");all.value="";all.textContent="全部工单";el("jobSelect").appendChild(all);
+ current.jobs.forEach(job=>{const option=document.createElement("option");option.value=job.id;option.textContent=job.id+" · "+job.material_code;el("jobSelect").appendChild(option)});
+ el("f1").textContent=current.f1;el("f2").textContent=numeric(current.f2,2);
+ el("switches").textContent=current.wash_count+" / "+current.change_count;el("finish").textContent=numeric(current.last_production_end);
+ el("source").textContent=(current.source_label||(current.source==="retained_baseline"?"保留基准":"PPO 采样 · 第 "+(current.selected_trial+1)+" 条"))+" · 独立验收通过";
+ el("footnote").textContent="排程起点 "+current.schedule_start+"（"+current.timezone+"）。"+(current.recorded_metrics_match?"F1/F2 已核对同轮 final_combined 记录。":"同轮评估记录未提供。")+(current.selection_protocol?" 本图直接读取该轮保存的最终选优排程，策略有效轨迹 "+current.valid_trials+"/"+current.trial_count+"；烧结重排有效 "+current.postprocess_valid+"/"+current.postprocess_attempts+"。":"")+" 灰色背景为设备停班；任务外框表示完整占用。工单筛选会淡化其他任务，点击可查看批次成员和阶段。";
+ [["pngLink","gantt.png"],["tasksLink","tasks.csv"],["membersLink","members.csv"],["jsonLink","schedule.json"]].forEach(([id,name])=>el(id).href=encodeURIComponent(current.id)+"/"+name);
+ draw();if(current.tasks.length)showDetail(current.tasks[0]);
+}
+el("provenance").textContent="运行 "+data.run+(data.seed!==undefined?" · 种子 "+data.seed:"")+" · "+data.checkpoint+" · "+data.update+" 次更新 · 评估种子 "+data.evaluation_seed;
+data.cases.forEach(c=>{const option=document.createElement("option");option.value=c.id;option.textContent=c.id+" · "+c.name;el("caseSelect").appendChild(option)});
+Object.entries(data.phase_names).forEach(([key,name])=>{const span=document.createElement("span");const swatch=document.createElement("i");swatch.className="swatch";swatch.style.background=data.phase_colors[key];span.appendChild(swatch);text(span,"b",name);el("legend").appendChild(span)});
+[["#e9eef1","停班（保持占机）"],["#acbac7","期初不可用"]].forEach(([color,name])=>{const span=document.createElement("span");const swatch=document.createElement("i");swatch.className="swatch";swatch.style.background=color;span.appendChild(swatch);span.appendChild(document.createTextNode(name));el("legend").appendChild(span)});
+el("caseSelect").addEventListener("change",()=>setCase(el("caseSelect").value));
+el("jobSelect").addEventListener("change",()=>{draw();const task=current.tasks.find(matches);if(task)showDetail(task)});
+["related","links","timeMode"].forEach(id=>el(id).addEventListener("change",draw));
+el("zoom").addEventListener("input",draw);
+el("fit").addEventListener("click",()=>{el("zoom").value=1;timeline.scrollLeft=0;draw()});
+timeline.addEventListener("scroll",()=>{el("tooltip").style.display="none";draw()});
+function hit(event){
+ const rect=el("canvas").getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+ if(x<timeline.scrollLeft+LEFT||y<timeline.scrollTop+HEADER)return null;
+ return [...hitBoxes].reverse().find(h=>x>=h.x&&x<=Math.max(h.end,h.x+3)&&y>=h.top&&y<=h.bottom);
+}
+el("canvas").addEventListener("mousemove",event=>{
+ const box=hit(event),tip=el("tooltip");if(!box){tip.style.display="none";return}
+ const task=box.task;
+ tip.textContent=task.initial?task.machine.id+" · 期初不可用\n预计可用 "+displayTime(task.machine.available_min):
+ task.task_id+" · "+task.machine_id+" · "+task.operation_name+"\n"+task.members.map(m=>m.job_id+" "+numeric(m.qty_kg)+" kg").join(" / ")+"\n占机 "+numeric(task.occupation_start_min)+" — "+numeric(task.release_min)+" min\n生产结束 "+displayTime(task.production_end_min);
+ tip.style.display="block";tip.style.left=Math.min(event.clientX+14,window.innerWidth-tip.offsetWidth-12)+"px";tip.style.top=Math.min(event.clientY+14,window.innerHeight-tip.offsetHeight-12)+"px";
+});
+el("canvas").addEventListener("mouseleave",()=>el("tooltip").style.display="none");
+el("canvas").addEventListener("click",event=>{const box=hit(event);if(box)showDetail(box.task)});
+new ResizeObserver(draw).observe(timeline);
+const initial=data.cases.find(c=>c.id==="07_mixed_routes")||data.cases[0];el("caseSelect").value=initial.id;setCase(initial.id);
+</script>
+</body>
+</html>

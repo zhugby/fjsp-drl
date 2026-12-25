@@ -1,12 +1,13 @@
 """业务回合的目标累计和两阶段奖励，全部采用 Decimal 保留可手算精度。"""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import Optional
 
 from .models import ObjectiveConfig
 
 ZERO = Decimal(0)
-FAILURE_STATUSES = frozenset(("NO_CANDIDATE_FOUND", "OBJECTIVE_LIMIT_EXCEEDED", "VALIDATION_FAILED"))
+FAILURE_STATUSES = frozenset(("NO_CANDIDATE_FOUND", "OBJECTIVE_LIMIT_EXCEEDED",
+                              "F1_TARGET_EXHAUSTED", "VALIDATION_FAILED"))
 
 
 @dataclass(frozen=True)
@@ -26,11 +27,16 @@ class RewardConfig:
     f2_scale: Decimal = Decimal(1)
     f1_tolerance: Decimal = ZERO
     failure_penalty: Decimal = Decimal(1)
+    # 新会话默认修复失败回报排序；旧 checkpoint 恢复时显式使用旧开关。
+    stage2_failure_floor: bool = True
+    f1_target_mask: bool = True
 
     def __post_init__(self):
         """拒绝无效阶段和非有限奖励参数；基准身份由环境结合实例检查。"""
         if self.stage not in ("stage1", "stage2"):
             raise ValueError("训练阶段只能为 stage1 或 stage2")
+        if type(self.stage2_failure_floor) is not bool or type(self.f1_target_mask) is not bool:
+            raise ValueError("阶段二奖励修正与目标掩码开关须为布尔值")
         for name in ("f2_scale", "f1_tolerance", "failure_penalty"):
             value = getattr(self, name)
             if isinstance(value, bool):
@@ -52,6 +58,20 @@ class RewardConfig:
                 raise ValueError("第一层目标上限必须为非负有限数值")
         elif self.baseline is not None:
             raise ValueError("第一层基准只用于阶段二")
+
+
+def stage2_cost_bound(instance, config):
+    """日历和期初生产时刻受时域约束，每工单加权生产完工不超过时域。"""
+    return len(instance.jobs_by_id) * instance.config.horizon_min / config.f2_scale
+
+
+def resolve_reward_config(instance, config):
+    """按实例提高失败惩罚，确保未折扣累计回报中失败严格劣于完整成功。"""
+    if config.stage != "stage2" or not config.stage2_failure_floor:
+        return config
+    # 完整成功回报至少为 -bound；失败目标贡献非负，再扣 bound+1 即严格更差。
+    penalty = max(config.failure_penalty, stage2_cost_bound(instance, config) + Decimal(1))
+    return replace(config, failure_penalty=penalty)
 
 
 @dataclass(frozen=True)

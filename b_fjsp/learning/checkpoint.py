@@ -39,6 +39,7 @@ def reward_to_dict(config):
     baseline = config.baseline
     return dict(stage=config.stage, f2_scale=str(config.f2_scale),
                 f1_tolerance=str(config.f1_tolerance), failure_penalty=str(config.failure_penalty),
+                stage2_failure_floor=config.stage2_failure_floor, f1_target_mask=config.f1_target_mask,
                 baseline=None if baseline is None else dict(
                     instance_id=baseline.instance_id, rule_version=baseline.rule_version,
                     objective={k: str(v) for k, v in asdict(baseline.objective).items()},
@@ -48,6 +49,9 @@ def reward_to_dict(config):
 def reward_from_dict(data):
     """恢复相同数值口径，环境还会检查基准与实例是否一致。"""
     data = data.copy()
+    # 老文件未声明开关时保持历史语义，避免复现和续训悄悄改变目标。
+    data.setdefault("stage2_failure_floor", False)
+    data.setdefault("f1_target_mask", False)
     baseline = data.pop("baseline")
     if baseline is not None:
         baseline = F1Baseline(baseline["instance_id"], baseline["rule_version"],

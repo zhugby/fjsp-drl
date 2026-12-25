@@ -15,7 +15,8 @@ METHOD_LABELS = {
     "earliest_release": "Earliest release", "f1_increment": "F1 increment",
     "load_priority": "Load priority", "random_sample": "Random best-of-K",
     "random_single": "Random (1)", "initial_sample": "Initial best-of-K",
-    "final_combined": "PPO + retained baseline",
+    "final_combined": "Greedy + samples + sintering + retained",
+    "ready_sinter": "Ready-priority sintering (postprocess)",
 }
 
 

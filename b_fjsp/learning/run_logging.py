@@ -16,6 +16,11 @@ EVALUATION_COLUMNS = (
     "decision_steps", "candidate_total", "feasible_total", "objective_reward", "failure_reward",
     "cumulative_reward", "remaining_qty_kg", "cached", "trial", "trial_seed",
     "vs_initial", "vs_rule", "reference_f1", "reference_f2",
+    "partial_f1", "f2_contribution", "target_masked_total", "physical_feasible_total",
+    "effective_failure_penalty",
+    "parent_source", "selected_candidate_id", "selected_trial", "selected_trial_seed",
+    "selection_protocol", "postprocess_attempts", "postprocess_valid", "postprocess_seconds",
+    "selection_candidates", "selection_seconds", "input_trajectory_budget",
 )
 
 

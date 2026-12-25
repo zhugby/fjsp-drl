@@ -10,7 +10,8 @@ from typing import Optional
 from .candidate_generator import generate_candidates
 from .candidates import CandidateConfig
 from .observations import build_observation
-from .rewards import RewardConfig, RewardBreakdown, calculate_reward, objective_values
+from .rewards import (RewardConfig, RewardBreakdown, calculate_reward, objective_values,
+                      resolve_reward_config)
 from .schedule_validator import ScheduleIssue, validate_schedule
 from .state import commit, create_initial_state
 
@@ -53,6 +54,7 @@ class BusinessSchedulingEnv:
             raise TypeError("candidate_config 类型无效")
         if not isinstance(self.reward_config, RewardConfig):
             raise TypeError("reward_config 类型无效")
+        self.reward_config = resolve_reward_config(instance, self.reward_config)
         if not isinstance(self.episode_config, EpisodeConfig):
             raise TypeError("episode_config 类型无效")
         baseline = self.reward_config.baseline
@@ -108,15 +110,23 @@ class BusinessSchedulingEnv:
             self._status = "COMPLETED"
             self._batch = None
             return
-        self._batch = generate_candidates(self.instance, self._state, self.candidate_config)
+        self._batch = self._generate_batch()
         if not any(self._batch.mask):
-            self._status = "NO_CANDIDATE_FOUND"
+            self._status = ("F1_TARGET_EXHAUSTED" if self._batch.status == "F1_TARGET_EXHAUSTED"
+                            else "NO_CANDIDATE_FOUND")
         elif self._decision_step >= self._max_steps:
             self._status = "STEP_LIMIT"
         elif self._time_exceeded():
             self._status = "TIME_LIMIT"
         else:
             self._status = "RUNNING"
+
+    def _generate_batch(self):
+        """目标过滤全空时扩大候选覆盖，仍严格遵守总量与扩展次数预算。"""
+        if self.reward_config.stage == "stage2" and self.reward_config.f1_target_mask:
+            return generate_candidates(self.instance, self._state, self.candidate_config,
+                                       reward_config=self.reward_config, values=self._values)
+        return generate_candidates(self.instance, self._state, self.candidate_config)
 
     def _refresh_observation(self):
         """把当前版本转换成冻结观察，候选计划留在环境内部。"""
@@ -138,6 +148,7 @@ class BusinessSchedulingEnv:
             cumulative_reward=self._cumulative_reward, objectives=self._values,
             candidate_stats=self._batch.stats if self._batch else None,
             candidate_coverage=self._batch.coverage if self._batch else None,
+            effective_failure_penalty=self.reward_config.failure_penalty,
             remaining_qty_kg={op: units * self.instance.config.weight_step_kg
                               for op, units in data["remaining"].items() if units},
             bootstrap_allowed=bootstrap, terminated=self._status == "COMPLETED",

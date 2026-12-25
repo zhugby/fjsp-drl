@@ -18,7 +18,22 @@ from b_fjsp.learning import (BusinessActorCritic, BusinessPPOTrainer, PPOConfig,
 from b_fjsp.learning.ppo import clipped_loss
 from validate_b_fjsp_ppo import smoke_training
 
+# 阶段二业务防护测试集中在此文件，避免增加单独运行入口。
+from b_fjsp import InvalidActionError, generate_candidates
+from b_fjsp.actions import JointAction
+from b_fjsp.decoder import preview
+from b_fjsp.encoding import build_encoding_input, build_graph_template
+from b_fjsp.learning.checkpoint import reward_from_dict, reward_to_dict
+from b_fjsp.learning.trainer import ScheduleSolution
+from b_fjsp.rewards import ObjectiveValues, calculate_reward, resolve_reward_config, stage2_cost_bound
+from b_fjsp.schedule_validator import validate_schedule
+from b_fjsp.sintering_baseline import ready_priority_sintering
+from b_fjsp.state import create_initial_state
+from validate_b_fjsp_schedule import build_reference_schedules
+
 ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+
+D = Decimal
 
 
 class PPOTests(unittest.TestCase):
@@ -136,7 +151,7 @@ class PPOTests(unittest.TestCase):
         instance = self.instances[2]
         reward = RewardConfig(stage="stage2", baseline=F1Baseline(
             instance.config.instance_id, instance.config.rule_version, instance.config.objective, Decimal(0)),
-            failure_penalty=7)
+            failure_penalty=7, f1_target_mask=False, stage2_failure_floor=False)
         rollout = self.collector(instance=instance, reward=reward).collect(1, policy_version=0)
         self.assertEqual(rollout.transitions[0].reward, -7)
         self.assertTrue(rollout.transitions[0].truncated)
@@ -356,6 +371,248 @@ class PPOTests(unittest.TestCase):
             for solution in result["stage2"]["solutions"].values():
                 self.assertTrue(solution.report.valid)
                 self.assertTrue(solution.report.complete)
+
+
+class Stage2Tests(unittest.TestCase):
+    """全部测试自建输入和 checkpoint，不依赖已有训练文件。"""
+
+    @classmethod
+    def setUpClass(cls):
+        """复用七例十组参考任务，作为独立验证过的固定输入。"""
+        cls.fixtures = {p.parent.name: build_reference_schedules(p.parent)
+                        for p in sorted(ROOT.glob("*/instance.json"))}
+
+    def fixture(self, name="07_mixed_routes"):
+        """返回指定实例及其首个完整参考排程。"""
+        instance, scenarios = self.fixtures[name]
+        return instance, scenarios[0][1]
+
+    def config(self, instance, limit, **kwargs):
+        """创建身份与目标参数都匹配的阶段二配置。"""
+        baseline = F1Baseline(instance.config.instance_id, instance.config.rule_version,
+                              instance.config.objective, D(str(limit)))
+        return RewardConfig(stage="stage2", baseline=baseline, f2_scale=10000, **kwargs)
+
+    def test_failure_floor_dominates_worst_complete_return(self):
+        """七例最差完整回报仍高于零生产即失败，保持成功方案的原 F2 奖励。"""
+        zero = ObjectiveValues(0, 0, D(0), D(0), D(0), D(0))
+        for instance, _ in (self.fixture(name) for name in self.fixtures):
+            config = resolve_reward_config(instance, self.config(instance, 1))
+            bound = stage2_cost_bound(instance, config)
+            self.assertGreater(config.failure_penalty, bound)
+            worst = replace(zero, f2_contribution=bound*config.f2_scale)
+            success = calculate_reward(config, zero, worst, "COMPLETED")
+            failure = calculate_reward(config, zero, zero, "F1_TARGET_EXHAUSTED")
+            self.assertGreater(success.total, failure.total)
+            self.assertEqual(success.total, -bound)
+            env = BusinessSchedulingEnv(instance, reward_config=self.config(instance, 1))
+            self.assertEqual(env.reward_config, config)
+
+    def test_legacy_and_larger_explicit_penalty_are_preserved(self):
+        """对照开关可复现旧奖励，较大的显式惩罚不会被自动降低。"""
+        instance, _ = self.fixture()
+        legacy = self.config(instance, 1, stage2_failure_floor=False)
+        self.assertEqual(resolve_reward_config(instance, legacy).failure_penalty, 1)
+        high = self.config(instance, 1, failure_penalty=100)
+        self.assertEqual(resolve_reward_config(instance, high).failure_penalty, 100)
+        stage1 = RewardConfig()
+        self.assertEqual(resolve_reward_config(instance, stage1), stage1)
+        for kwargs in ({"f1_target_mask": 1}, {"stage2_failure_floor": "yes"}):
+            with self.assertRaises(ValueError):
+                self.config(instance, 1, **kwargs)
+
+    def test_old_reward_serialization_keeps_historical_semantics(self):
+        """旧文件缺开关时维持旧行为，新文件完整往返保存有效配置。"""
+        instance, _ = self.fixture()
+        original = resolve_reward_config(instance, self.config(instance, ".419"))
+        self.assertEqual(reward_from_dict(reward_to_dict(original)), original)
+        old = reward_to_dict(original)
+        old.pop("f1_target_mask")
+        old.pop("stage2_failure_floor")
+        old["failure_penalty"] = "1"
+        restored = reward_from_dict(old)
+        self.assertFalse(restored.f1_target_mask or restored.stage2_failure_floor)
+        self.assertEqual(resolve_reward_config(instance, restored).failure_penalty, 1)
+
+    def test_target_mask_boundary_tolerance_and_stage1(self):
+        """投影等于上限时放行，超限时过滤，阶段一不施加目标过滤。"""
+        instance, _ = self.fixture("03_zero_wait_calendar")
+        env = BusinessSchedulingEnv(instance, reward_config=self.config(instance, 0))
+        observation, info = env.reset()
+        self.assertEqual(info["episode_status"], "F1_TARGET_EXHAUSTED")
+        self.assertFalse(any(observation.action_mask))
+        self.assertFalse(info["bootstrap_allowed"])
+        self.assertGreater(info["candidate_stats"]["physical_feasible"], 0)
+        allowed = BusinessSchedulingEnv(instance, reward_config=self.config(instance, 0, f1_tolerance=".02"))
+        observation, _ = allowed.reset()
+        self.assertTrue(any(observation.action_mask))
+        for candidate, mask in zip(observation.candidates, observation.action_mask):
+            if mask:
+                self.assertLessEqual(candidate.delta_f1, D(".02"))
+        stage1 = BusinessSchedulingEnv(instance)
+        _, stage1_info = stage1.reset()
+        self.assertEqual(stage1_info["episode_status"], "RUNNING")
+
+    def test_target_expansion_shares_budget_without_duplicate_previews(self):
+        """首个物理可行候选超限时继续搜索，恰好两次试排即可找到后续合法候选。"""
+        instance, _ = self.fixture()
+        from b_fjsp.candidate_generator import build_action_groups
+        config = CandidateConfig(initial_candidates=1, max_candidates=2, max_expansions=1)
+        state = create_initial_state(instance)
+        groups, counters = build_action_groups(instance, state.snapshot(), config)
+        groups = dict(regular=[], batch=[], joint=[JointAction("J04", "B1", "S1"),
+                                                  JointAction("J01", "B1", "S1")])
+        with patch("b_fjsp.candidate_generator.build_action_groups", return_value=(groups, counters)), \
+                patch("b_fjsp.candidate_generator.preview", wraps=preview) as calls:
+            batch = generate_candidates(instance, state, config, reward_config=self.config(instance, 0))
+        self.assertEqual(batch.mask, (False, True))
+        self.assertEqual(calls.call_count, 2)
+        self.assertEqual(batch.stats["target_expansions"], 1)
+        self.assertEqual(batch.candidates[0].issue.code, "f1_target_exceeded")
+        with patch("b_fjsp.candidate_generator.build_action_groups", return_value=(groups, counters)):
+            limited = generate_candidates(instance, state, replace(config, max_expansions=0),
+                                          reward_config=self.config(instance, 0))
+        self.assertEqual(limited.status, "F1_TARGET_EXHAUSTED")
+        self.assertFalse(limited.coverage["globally_exhaustive"])
+        self.assertEqual(limited.stats["previews"], 1)
+
+    def test_case07_known_bad_action_is_rejected_without_state_change(self):
+        """复现历史第一条轨迹的前五步，第六步会洗塔超限，现应在提交前拒绝。"""
+        instance, _ = self.fixture()
+        env = BusinessSchedulingEnv(instance, reward_config=self.config(instance, ".419"))
+        observation, _ = env.reset()
+        actions = [JointAction("J01", "B1", "S1"), JointAction("J08", "B2", "S1"),
+                   JointAction("J07", "B2", "S2"), JointAction("J03", "B1", "S1"),
+                   JointAction("J05", "B2", "S2")]
+        for action in actions:
+            index = next(i for i, c in enumerate(observation.candidates) if c.action == action)
+            self.assertTrue(observation.action_mask[index])
+            observation, _, _, _, _ = env.step(index)
+        self.assertEqual(observation.objectives.f1, D(".3856"))
+        bad = next(i for i, c in enumerate(observation.candidates)
+                   if c.action == JointAction("J09", "B1", "S2"))
+        self.assertFalse(observation.action_mask[bad])
+        self.assertEqual(observation.candidates[bad].delta_f1, D(".1"))
+        before = env.get_schedule()
+        with self.assertRaises(InvalidActionError):
+            env.step(bad)
+        self.assertEqual(env.get_schedule(), before)
+
+    def test_encoded_masks_and_multistep_objectives_all_seven(self):
+        """HGNN 输入使用相同目标掩码，多步提交始终不超过冻结上限。"""
+        instances = [self.fixture(name)[0] for name in self.fixtures]
+        schema = FeatureSchema.fit(instances)
+        for instance in instances:
+            tasks = self.fixtures[instance.config.instance_id][1][0][1]
+            cap = validate_schedule(instance, tasks).recomputed_metrics["f1"]
+            env = BusinessSchedulingEnv(instance, reward_config=self.config(instance, cap))
+            obs, info = env.reset()
+            template = build_graph_template(instance, schema)
+            while info["action_available"]:
+                inputs = build_encoding_input(instance, obs, template, schema)
+                self.assertEqual(inputs.candidates.mask.tolist(), list(obs.action_mask))
+                index = min((i for i, m in enumerate(obs.action_mask) if m),
+                            key=lambda i: (max(t.release_min for t in obs.candidates[i].tasks), i))
+                obs, _, _, _, info = env.step(index)
+                self.assertLessEqual(obs.objectives.f1, cap)
+            self.assertNotEqual(info["episode_status"], "OBJECTIVE_LIMIT_EXCEEDED")
+            self.assertTrue(env.validate_current_schedule(require_complete=False).valid)
+            if info["episode_status"] == "F1_TARGET_EXHAUSTED":
+                self.assertFalse(info["bootstrap_allowed"])
+                self.assertLessEqual(info["cumulative_reward"], -env.reward_config.failure_penalty)
+
+    def test_target_exhaustion_transition_has_no_bootstrap_in_gae(self):
+        """目标预算耗尽按失败处理，采样器后继价值为零，GAE 不接续其他回合。"""
+        instance, _ = self.fixture("01_regular")
+        policy = BusinessActorCritic(FeatureSchema.fit([instance]), EncoderConfig(hidden_dim=16))
+        config = resolve_reward_config(instance, self.config(instance, 0))
+        collector = RolloutCollector(policy, [instance], {instance.config.instance_id: config},
+                                    CandidateConfig(), BusinessSchedulingEnv(instance).episode_config)
+        original = BusinessSchedulingEnv._generate_batch
+
+        def exhausted_after_commit(env):
+            """仅模拟一次提交后目标过滤全空，保留真实候选结构与编码路径。"""
+            batch = original(env)
+            if env._decision_step:
+                return replace(batch, mask=tuple(False for _ in batch.mask), status="F1_TARGET_EXHAUSTED")
+            return batch
+
+        with patch.object(BusinessSchedulingEnv, "_generate_batch", exhausted_after_commit):
+            rollout = collector.collect(1, policy_version=0)
+        transition = rollout.transitions[0]
+        self.assertEqual(rollout.episodes[0]["status"], "F1_TARGET_EXHAUSTED")
+        self.assertTrue(transition.truncated)
+        self.assertFalse(transition.bootstrap_allowed)
+        self.assertEqual(transition.next_value, 0)
+        self.assertEqual(transition.reward, -float(config.failure_penalty))
+        advantages = compute_gae(rollout.transitions)
+        self.assertAlmostEqual(float(advantages.value_targets[0]), transition.reward, places=5)
+
+    def test_sinter_baseline_all_reference_scenarios(self):
+        """七例十场景保留上游时间和数量，末道拆批不超容量，最终独立验收。"""
+        for instance, scenarios in self.fixtures.values():
+            for _, tasks, _, _ in scenarios:
+                baseline = ready_priority_sintering(instance, reversed(tasks))
+                self.assertTrue(baseline.report.valid and baseline.report.complete)
+                original = validate_schedule(instance, tasks)
+                self.assertEqual(baseline.report.recomputed_metrics["f1"], original.recomputed_metrics["f1"])
+                before = {(t.machine_id, t.members, t.phases) for t in tasks if t.operation_code != "Z0557"}
+                after = {(t.machine_id, t.members, t.phases) for t in baseline.tasks if t.operation_code != "Z0557"}
+                self.assertEqual(before, after)
+                self.assertEqual(len({t.task_id for t in baseline.tasks}), len(baseline.tasks))
+                self.assertEqual(baseline.tasks, ready_priority_sintering(instance, tasks).tasks)
+        instance, tasks = self.fixture("05_sinter_split")
+        output = ready_priority_sintering(instance, tasks)
+        self.assertEqual(len(output.tasks), 2)
+        self.assertEqual(sum(m.qty_kg for t in output.tasks for m in t.members), D(400))
+
+    def test_sinter_baseline_removes_artificial_downstream_wait(self):
+        """人为把末道延后五千分钟，基线应消除等待且不改上游。"""
+        instance, tasks = self.fixture("01_regular")
+        delayed = []
+        for task in tasks:
+            if task.operation_code == "Z0557":
+                task = replace(task, occupation_start_min=task.occupation_start_min+5000,
+                    production_end_min=task.production_end_min+5000, release_min=task.release_min+5000,
+                    phases=tuple(replace(p, start_min=p.start_min+5000, end_min=p.end_min+5000) for p in task.phases),
+                    members=tuple(replace(m, flow_ready_min=m.flow_ready_min+5000) for m in task.members))
+            delayed.append(task)
+        baseline = ready_priority_sintering(instance, delayed)
+        self.assertLess(baseline.report.recomputed_metrics["f2"], baseline.input_f2)
+        with self.assertRaises(ValueError):
+            ready_priority_sintering(instance, delayed[:-1])
+
+    def test_stage2_checkpoint_preserves_effective_rewards_and_masks(self):
+        """一次短更新后恢复七例配置与模型，完整交付继续交给独立校验器。"""
+        instances = [self.fixture(name)[0] for name in self.fixtures]
+        bank = {}
+        for instance in instances:
+            _, tasks = self.fixture(instance.config.instance_id)
+            bank[instance.config.instance_id] = ScheduleSolution(instance.config.instance_id, tasks,
+                                                 validate_schedule(instance, tasks), "test_reference")
+        torch.manual_seed(0)
+        trainer = BusinessPPOTrainer(instances, stage="stage2", baseline_solutions=bank,
+                                     encoder_config=EncoderConfig(hidden_dim=16, category_dim=4),
+                                     ppo_config=PPOConfig(epochs=1), evaluation_attempts=1)
+        trainer.train(1, 16)
+        with TemporaryDirectory() as folder:
+            checkpoint = Path(folder) / "stage2.pt"
+            trainer.save(checkpoint)
+            restored = BusinessPPOTrainer.from_checkpoint(checkpoint, instances)
+            self.assertEqual(restored.updater.update_count, 1)
+            self.assertEqual(restored.reward_configs, trainer.reward_configs)
+            for config in restored.reward_configs.values():
+                self.assertTrue(config.f1_target_mask and config.stage2_failure_floor)
+            for name, tensor in trainer.policy.state_dict().items():
+                self.assertTrue(torch.equal(tensor, restored.policy.state_dict()[name]))
+            results = restored.evaluate()
+            self.assertEqual(len(results["solutions"]), 7)
+            for key, solution in results["solutions"].items():
+                instance = restored.instances[key]
+                report = validate_schedule(instance, solution.tasks)
+                self.assertTrue(report.valid and report.complete)
+                self.assertLessEqual(report.recomputed_metrics["f1"],
+                                     restored.reward_configs[key].baseline.f1_limit)
 
 
 if __name__ == "__main__":
