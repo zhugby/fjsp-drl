@@ -1,0 +1,2999 @@
+{
+  "purpose": "仅用于证明实例可行，不作为策略或基准输入",
+  "tasks": [
+    {
+      "task_id": "T00001",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "62",
+      "production_end_min": "1578",
+      "release_min": "1578",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "62",
+          "end_min": "62",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "62",
+          "end_min": "72",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "72",
+          "end_min": "138",
+          "work_min": "66"
+        },
+        {
+          "kind": "detection",
+          "start_min": "138",
+          "end_min": "1578",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J17-Z0548",
+          "qty_units": 236,
+          "qty_kg": "236",
+          "flow_ready_min": "1578"
+        }
+      ]
+    },
+    {
+      "task_id": "T00002",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "978",
+      "production_end_min": "1844",
+      "release_min": "1844",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "978",
+          "end_min": "1578",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "1578",
+          "end_min": "1608",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "1608",
+          "end_min": "1844",
+          "work_min": "236"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J17-Z0549",
+          "qty_units": 236,
+          "qty_kg": "236",
+          "flow_ready_min": "1844"
+        }
+      ]
+    },
+    {
+      "task_id": "T00003",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "1844",
+      "production_end_min": "1930",
+      "release_min": "1930",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "1844",
+          "end_min": "1844",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "1844",
+          "end_min": "1854",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "1854",
+          "end_min": "1930",
+          "work_min": "76"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J17-Z0588",
+          "qty_units": 236,
+          "qty_kg": "236",
+          "flow_ready_min": "1950"
+        }
+      ]
+    },
+    {
+      "task_id": "T00004",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "1578",
+      "production_end_min": "3093",
+      "release_min": "3093",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "1578",
+          "end_min": "1578",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "1578",
+          "end_min": "1588",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "1588",
+          "end_min": "1653",
+          "work_min": "65"
+        },
+        {
+          "kind": "detection",
+          "start_min": "1653",
+          "end_min": "3093",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J18-Z0548",
+          "qty_units": 117,
+          "qty_kg": "117",
+          "flow_ready_min": "3093"
+        }
+      ]
+    },
+    {
+      "task_id": "T00005",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "3093",
+      "production_end_min": "3351",
+      "release_min": "3351",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "3093",
+          "end_min": "3093",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "3093",
+          "end_min": "3123",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "3123",
+          "end_min": "3351",
+          "work_min": "228"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J18-Z0549",
+          "qty_units": 117,
+          "qty_kg": "117",
+          "flow_ready_min": "3351"
+        }
+      ]
+    },
+    {
+      "task_id": "T00006",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "3351",
+      "production_end_min": "3431",
+      "release_min": "3431",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "3351",
+          "end_min": "3351",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "3351",
+          "end_min": "3361",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "3361",
+          "end_min": "3431",
+          "work_min": "70"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J18-Z0588",
+          "qty_units": 117,
+          "qty_kg": "117",
+          "flow_ready_min": "3451"
+        }
+      ]
+    },
+    {
+      "task_id": "T00007",
+      "machine_id": "F3",
+      "operation_code": "Z0557",
+      "occupation_start_min": "3451",
+      "production_end_min": "3737",
+      "release_min": "3737",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "3451",
+          "end_min": "3451",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "3451",
+          "end_min": "3466",
+          "work_min": "15"
+        },
+        {
+          "kind": "production",
+          "start_min": "3466",
+          "end_min": "3737",
+          "work_min": "271"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J18-Z0557",
+          "qty_units": 117,
+          "qty_kg": "117",
+          "flow_ready_min": "3797"
+        }
+      ]
+    },
+    {
+      "task_id": "T00008",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "3093",
+      "production_end_min": "4616",
+      "release_min": "4616",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "3093",
+          "end_min": "3093",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "3093",
+          "end_min": "3103",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "3103",
+          "end_min": "3176",
+          "work_min": "73"
+        },
+        {
+          "kind": "detection",
+          "start_min": "3176",
+          "end_min": "4616",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J12-Z0548",
+          "qty_units": 281,
+          "qty_kg": "281",
+          "flow_ready_min": "4616"
+        }
+      ]
+    },
+    {
+      "task_id": "T00009",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "4496",
+      "production_end_min": "4872",
+      "release_min": "4872",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "4496",
+          "end_min": "4616",
+          "work_min": "120"
+        },
+        {
+          "kind": "setup",
+          "start_min": "4616",
+          "end_min": "4646",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "4646",
+          "end_min": "4872",
+          "work_min": "226"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J12-Z0549",
+          "qty_units": 281,
+          "qty_kg": "281",
+          "flow_ready_min": "4872"
+        }
+      ]
+    },
+    {
+      "task_id": "T00010",
+      "machine_id": "G2",
+      "operation_code": "Z0706",
+      "occupation_start_min": "4872",
+      "production_end_min": "5000",
+      "release_min": "5040",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "4872",
+          "end_min": "4872",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "4872",
+          "end_min": "4897",
+          "work_min": "25"
+        },
+        {
+          "kind": "production",
+          "start_min": "4897",
+          "end_min": "5000",
+          "work_min": "103"
+        },
+        {
+          "kind": "transport",
+          "start_min": "5000",
+          "end_min": "5040",
+          "work_min": "40"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J12-Z0706",
+          "qty_units": 281,
+          "qty_kg": "281",
+          "flow_ready_min": "5040"
+        }
+      ]
+    },
+    {
+      "task_id": "T00011",
+      "machine_id": "X1",
+      "operation_code": "Z0553",
+      "occupation_start_min": "5040",
+      "production_end_min": "5111",
+      "release_min": "5111",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "5040",
+          "end_min": "5040",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "5040",
+          "end_min": "5050",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "5050",
+          "end_min": "5111",
+          "work_min": "61"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J12-Z0553",
+          "qty_units": 281,
+          "qty_kg": "281",
+          "flow_ready_min": "5126"
+        }
+      ]
+    },
+    {
+      "task_id": "T00012",
+      "machine_id": "F2",
+      "operation_code": "Z0557",
+      "occupation_start_min": "5126",
+      "production_end_min": "5404",
+      "release_min": "5404",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "5126",
+          "end_min": "5126",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "5126",
+          "end_min": "5141",
+          "work_min": "15"
+        },
+        {
+          "kind": "production",
+          "start_min": "5141",
+          "end_min": "5404",
+          "work_min": "263"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J12-Z0557",
+          "qty_units": 281,
+          "qty_kg": "281",
+          "flow_ready_min": "5464"
+        }
+      ]
+    },
+    {
+      "task_id": "T00013",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "5425",
+      "production_end_min": "5700",
+      "release_min": "5700",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "5425",
+          "end_min": "5425",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "5425",
+          "end_min": "5445",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "5445",
+          "end_min": "5700",
+          "work_min": "255"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J17-Z0557",
+          "qty_units": 236,
+          "qty_kg": "236",
+          "flow_ready_min": "5760"
+        }
+      ]
+    },
+    {
+      "task_id": "T00014",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "4616",
+      "production_end_min": "6127",
+      "release_min": "6127",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "4616",
+          "end_min": "4616",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "4616",
+          "end_min": "4626",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "4626",
+          "end_min": "4687",
+          "work_min": "61"
+        },
+        {
+          "kind": "detection",
+          "start_min": "4687",
+          "end_min": "6127",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J08-Z0548",
+          "qty_units": 280,
+          "qty_kg": "280",
+          "flow_ready_min": "6127"
+        }
+      ]
+    },
+    {
+      "task_id": "T00015",
+      "machine_id": "S2",
+      "operation_code": "Z0549",
+      "occupation_start_min": "5527",
+      "production_end_min": "6402",
+      "release_min": "6402",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "5527",
+          "end_min": "6127",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "6127",
+          "end_min": "6147",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "6147",
+          "end_min": "6402",
+          "work_min": "255"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J08-Z0549",
+          "qty_units": 280,
+          "qty_kg": "280",
+          "flow_ready_min": "6402"
+        }
+      ]
+    },
+    {
+      "task_id": "T00016",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "6402",
+      "production_end_min": "6490",
+      "release_min": "6490",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "6402",
+          "end_min": "6402",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "6402",
+          "end_min": "6412",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "6412",
+          "end_min": "6490",
+          "work_min": "78"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J08-Z0588",
+          "qty_units": 280,
+          "qty_kg": "280",
+          "flow_ready_min": "6510"
+        }
+      ]
+    },
+    {
+      "task_id": "T00017",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "6510",
+      "production_end_min": "6820",
+      "release_min": "6820",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "6510",
+          "end_min": "6510",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "6510",
+          "end_min": "6530",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "6530",
+          "end_min": "6820",
+          "work_min": "290"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J08-Z0557",
+          "qty_units": 280,
+          "qty_kg": "280",
+          "flow_ready_min": "6880"
+        }
+      ]
+    },
+    {
+      "task_id": "T00018",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "6127",
+      "production_end_min": "7651",
+      "release_min": "7651",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "6127",
+          "end_min": "6127",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "6127",
+          "end_min": "6137",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "6137",
+          "end_min": "6211",
+          "work_min": "74"
+        },
+        {
+          "kind": "detection",
+          "start_min": "6211",
+          "end_min": "7651",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J06-Z0548",
+          "qty_units": 237,
+          "qty_kg": "237",
+          "flow_ready_min": "7651"
+        }
+      ]
+    },
+    {
+      "task_id": "T00019",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "7651",
+      "production_end_min": "7917",
+      "release_min": "7917",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "7651",
+          "end_min": "7651",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "7651",
+          "end_min": "7681",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "7681",
+          "end_min": "7917",
+          "work_min": "236"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J06-Z0549",
+          "qty_units": 237,
+          "qty_kg": "237",
+          "flow_ready_min": "7917"
+        }
+      ]
+    },
+    {
+      "task_id": "T00020",
+      "machine_id": "P2",
+      "operation_code": "Z0551",
+      "occupation_start_min": "7917",
+      "production_end_min": "7960",
+      "release_min": "7960",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "7917",
+          "end_min": "7917",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "7917",
+          "end_min": "7922",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "7922",
+          "end_min": "7960",
+          "work_min": "38"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J06-Z0551",
+          "qty_units": 237,
+          "qty_kg": "237",
+          "flow_ready_min": "7985"
+        }
+      ]
+    },
+    {
+      "task_id": "T00021",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "7985",
+      "production_end_min": "8236",
+      "release_min": "8236",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "7985",
+          "end_min": "7985",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "7985",
+          "end_min": "8005",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "8005",
+          "end_min": "8236",
+          "work_min": "231"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J06-Z0557",
+          "qty_units": 237,
+          "qty_kg": "237",
+          "flow_ready_min": "8296"
+        }
+      ]
+    },
+    {
+      "task_id": "T00022",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "7651",
+      "production_end_min": "9172",
+      "release_min": "9172",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "7651",
+          "end_min": "7651",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "7651",
+          "end_min": "7661",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "7661",
+          "end_min": "7732",
+          "work_min": "71"
+        },
+        {
+          "kind": "detection",
+          "start_min": "7732",
+          "end_min": "9172",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0548",
+          "qty_units": 339,
+          "qty_kg": "339",
+          "flow_ready_min": "9172"
+        }
+      ]
+    },
+    {
+      "task_id": "T00023",
+      "machine_id": "S2",
+      "operation_code": "Z0549",
+      "occupation_start_min": "8572",
+      "production_end_min": "9442",
+      "release_min": "9442",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "8572",
+          "end_min": "9172",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "9172",
+          "end_min": "9192",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "9192",
+          "end_min": "9442",
+          "work_min": "250"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0549",
+          "qty_units": 339,
+          "qty_kg": "339",
+          "flow_ready_min": "9442"
+        }
+      ]
+    },
+    {
+      "task_id": "T00024",
+      "machine_id": "G1",
+      "operation_code": "Z0706",
+      "occupation_start_min": "9442",
+      "production_end_min": "9552",
+      "release_min": "9592",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "9442",
+          "end_min": "9442",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "9442",
+          "end_min": "9462",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "9462",
+          "end_min": "9552",
+          "work_min": "90"
+        },
+        {
+          "kind": "transport",
+          "start_min": "9552",
+          "end_min": "9592",
+          "work_min": "40"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0706",
+          "qty_units": 339,
+          "qty_kg": "339",
+          "flow_ready_min": "9592"
+        }
+      ]
+    },
+    {
+      "task_id": "T00025",
+      "machine_id": "X1",
+      "operation_code": "Z0553",
+      "occupation_start_min": "9592",
+      "production_end_min": "9660",
+      "release_min": "9660",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "9592",
+          "end_min": "9592",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "9592",
+          "end_min": "9602",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "9602",
+          "end_min": "9660",
+          "work_min": "58"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0553",
+          "qty_units": 339,
+          "qty_kg": "339",
+          "flow_ready_min": "9675"
+        }
+      ]
+    },
+    {
+      "task_id": "T00026",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "9675",
+      "production_end_min": "9925",
+      "release_min": "9925",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "9675",
+          "end_min": "9675",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "9675",
+          "end_min": "9695",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "9695",
+          "end_min": "9925",
+          "work_min": "230"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0557",
+          "qty_units": 339,
+          "qty_kg": "339",
+          "flow_ready_min": "9985"
+        }
+      ]
+    },
+    {
+      "task_id": "T00027",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "9172",
+      "production_end_min": "10676",
+      "release_min": "10676",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "9172",
+          "end_min": "9172",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "9172",
+          "end_min": "9182",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "9182",
+          "end_min": "9236",
+          "work_min": "54"
+        },
+        {
+          "kind": "detection",
+          "start_min": "9236",
+          "end_min": "10676",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J11-Z0548",
+          "qty_units": 382,
+          "qty_kg": "382",
+          "flow_ready_min": "10676"
+        }
+      ]
+    },
+    {
+      "task_id": "T00028",
+      "machine_id": "S3",
+      "operation_code": "Z0549",
+      "occupation_start_min": "10076",
+      "production_end_min": "10962",
+      "release_min": "10962",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "10076",
+          "end_min": "10676",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10676",
+          "end_min": "10696",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "10696",
+          "end_min": "10962",
+          "work_min": "266"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J11-Z0549",
+          "qty_units": 382,
+          "qty_kg": "382",
+          "flow_ready_min": "10962"
+        }
+      ]
+    },
+    {
+      "task_id": "T00029",
+      "machine_id": "G1",
+      "operation_code": "Z0706",
+      "occupation_start_min": "10962",
+      "production_end_min": "11086",
+      "release_min": "11136",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "10962",
+          "end_min": "10962",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10962",
+          "end_min": "10982",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "10982",
+          "end_min": "11086",
+          "work_min": "104"
+        },
+        {
+          "kind": "transport",
+          "start_min": "11086",
+          "end_min": "11136",
+          "work_min": "50"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J11-Z0706",
+          "qty_units": 382,
+          "qty_kg": "382",
+          "flow_ready_min": "11136"
+        }
+      ]
+    },
+    {
+      "task_id": "T00030",
+      "machine_id": "X1",
+      "operation_code": "Z0553",
+      "occupation_start_min": "11136",
+      "production_end_min": "11196",
+      "release_min": "11196",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11136",
+          "end_min": "11136",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11136",
+          "end_min": "11146",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "11146",
+          "end_min": "11196",
+          "work_min": "50"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J11-Z0553",
+          "qty_units": 382,
+          "qty_kg": "382",
+          "flow_ready_min": "11211"
+        }
+      ]
+    },
+    {
+      "task_id": "T00031",
+      "machine_id": "F3",
+      "operation_code": "Z0557",
+      "occupation_start_min": "11211",
+      "production_end_min": "11513",
+      "release_min": "11513",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11211",
+          "end_min": "11211",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11211",
+          "end_min": "11226",
+          "work_min": "15"
+        },
+        {
+          "kind": "production",
+          "start_min": "11226",
+          "end_min": "11513",
+          "work_min": "287"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J11-Z0557",
+          "qty_units": 382,
+          "qty_kg": "382",
+          "flow_ready_min": "11573"
+        }
+      ]
+    },
+    {
+      "task_id": "T00032",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "10676",
+      "production_end_min": "12179",
+      "release_min": "12179",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "10676",
+          "end_min": "10676",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10676",
+          "end_min": "10686",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "10686",
+          "end_min": "10739",
+          "work_min": "53"
+        },
+        {
+          "kind": "detection",
+          "start_min": "10739",
+          "end_min": "12179",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J07-Z0548",
+          "qty_units": 247,
+          "qty_kg": "247",
+          "flow_ready_min": "12179"
+        }
+      ]
+    },
+    {
+      "task_id": "T00033",
+      "machine_id": "S3",
+      "operation_code": "Z0549",
+      "occupation_start_min": "12059",
+      "production_end_min": "12476",
+      "release_min": "12476",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12059",
+          "end_min": "12179",
+          "work_min": "120"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12179",
+          "end_min": "12199",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "12199",
+          "end_min": "12476",
+          "work_min": "277"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J07-Z0549",
+          "qty_units": 247,
+          "qty_kg": "247",
+          "flow_ready_min": "12476"
+        }
+      ]
+    },
+    {
+      "task_id": "T00034",
+      "machine_id": "B2",
+      "operation_code": "Z0548",
+      "occupation_start_min": "7002",
+      "production_end_min": "8517",
+      "release_min": "8517",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "7002",
+          "end_min": "7002",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "7002",
+          "end_min": "7007",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "7007",
+          "end_min": "7077",
+          "work_min": "70"
+        },
+        {
+          "kind": "detection",
+          "start_min": "7077",
+          "end_min": "8517",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0548",
+          "qty_units": 448,
+          "qty_kg": "448",
+          "flow_ready_min": "8517"
+        }
+      ]
+    },
+    {
+      "task_id": "T00035",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "7917",
+      "production_end_min": "8869",
+      "release_min": "8869",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "7917",
+          "end_min": "8517",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "8517",
+          "end_min": "8547",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "8547",
+          "end_min": "8869",
+          "work_min": "322"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0549",
+          "qty_units": 448,
+          "qty_kg": "448",
+          "flow_ready_min": "8869"
+        }
+      ]
+    },
+    {
+      "task_id": "T00036",
+      "machine_id": "G2",
+      "operation_code": "Z0706",
+      "occupation_start_min": "8869",
+      "production_end_min": "9009",
+      "release_min": "9049",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "8869",
+          "end_min": "8869",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "8869",
+          "end_min": "8894",
+          "work_min": "25"
+        },
+        {
+          "kind": "production",
+          "start_min": "8894",
+          "end_min": "9009",
+          "work_min": "115"
+        },
+        {
+          "kind": "transport",
+          "start_min": "9009",
+          "end_min": "9049",
+          "work_min": "40"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0706",
+          "qty_units": 286,
+          "qty_kg": "286",
+          "flow_ready_min": "9049"
+        }
+      ]
+    },
+    {
+      "task_id": "T00037",
+      "machine_id": "G2",
+      "operation_code": "Z0706",
+      "occupation_start_min": "9049",
+      "production_end_min": "9189",
+      "release_min": "9219",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "9049",
+          "end_min": "9049",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "9049",
+          "end_min": "9074",
+          "work_min": "25"
+        },
+        {
+          "kind": "production",
+          "start_min": "9074",
+          "end_min": "9189",
+          "work_min": "115"
+        },
+        {
+          "kind": "transport",
+          "start_min": "9189",
+          "end_min": "9219",
+          "work_min": "30"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0706",
+          "qty_units": 162,
+          "qty_kg": "162",
+          "flow_ready_min": "9219"
+        }
+      ]
+    },
+    {
+      "task_id": "T00038",
+      "machine_id": "B2",
+      "operation_code": "Z0548",
+      "occupation_start_min": "8517",
+      "production_end_min": "10044",
+      "release_min": "10044",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "8517",
+          "end_min": "8517",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "8517",
+          "end_min": "8522",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "8522",
+          "end_min": "8604",
+          "work_min": "82"
+        },
+        {
+          "kind": "detection",
+          "start_min": "8604",
+          "end_min": "10044",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J05-Z0548",
+          "qty_units": 197,
+          "qty_kg": "197",
+          "flow_ready_min": "10044"
+        }
+      ]
+    },
+    {
+      "task_id": "T00039",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "9924",
+      "production_end_min": "10328",
+      "release_min": "10328",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "9924",
+          "end_min": "10044",
+          "work_min": "120"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10044",
+          "end_min": "10074",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "10074",
+          "end_min": "10328",
+          "work_min": "254"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J05-Z0549",
+          "qty_units": 197,
+          "qty_kg": "197",
+          "flow_ready_min": "10328"
+        }
+      ]
+    },
+    {
+      "task_id": "T00040",
+      "machine_id": "P2",
+      "operation_code": "Z0551",
+      "occupation_start_min": "10328",
+      "production_end_min": "10373",
+      "release_min": "10373",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "10328",
+          "end_min": "10328",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10328",
+          "end_min": "10333",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "10333",
+          "end_min": "10373",
+          "work_min": "40"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J05-Z0551",
+          "qty_units": 197,
+          "qty_kg": "197",
+          "flow_ready_min": "10398"
+        }
+      ]
+    },
+    {
+      "task_id": "T00041",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "10398",
+      "production_end_min": "10642",
+      "release_min": "10642",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "10398",
+          "end_min": "10398",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10398",
+          "end_min": "10418",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "10418",
+          "end_min": "10642",
+          "work_min": "224"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J05-Z0557",
+          "qty_units": 197,
+          "qty_kg": "197",
+          "flow_ready_min": "10702"
+        }
+      ]
+    },
+    {
+      "task_id": "T00042",
+      "machine_id": "X1",
+      "operation_code": "Z0553",
+      "occupation_start_min": "11196",
+      "production_end_min": "11257",
+      "release_min": "11257",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11196",
+          "end_min": "11196",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11196",
+          "end_min": "11206",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "11206",
+          "end_min": "11257",
+          "work_min": "51"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0553",
+          "qty_units": 448,
+          "qty_kg": "448",
+          "flow_ready_min": "11272"
+        }
+      ]
+    },
+    {
+      "task_id": "T00043",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "11272",
+      "production_end_min": "11532",
+      "release_min": "11532",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11272",
+          "end_min": "11272",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11272",
+          "end_min": "11292",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "11292",
+          "end_min": "11532",
+          "work_min": "240"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0557",
+          "qty_units": 448,
+          "qty_kg": "448",
+          "flow_ready_min": "11592"
+        }
+      ]
+    },
+    {
+      "task_id": "T00044",
+      "machine_id": "B2",
+      "operation_code": "Z0548",
+      "occupation_start_min": "10044",
+      "production_end_min": "11572",
+      "release_min": "11572",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "10044",
+          "end_min": "10044",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "10044",
+          "end_min": "10049",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "10049",
+          "end_min": "10132",
+          "work_min": "83"
+        },
+        {
+          "kind": "detection",
+          "start_min": "10132",
+          "end_min": "11572",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J10-Z0548",
+          "qty_units": 367,
+          "qty_kg": "367",
+          "flow_ready_min": "11572"
+        }
+      ]
+    },
+    {
+      "task_id": "T00045",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "11452",
+      "production_end_min": "11883",
+      "release_min": "11883",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11452",
+          "end_min": "11572",
+          "work_min": "120"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11572",
+          "end_min": "11602",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "11602",
+          "end_min": "11883",
+          "work_min": "281"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J10-Z0549",
+          "qty_units": 367,
+          "qty_kg": "367",
+          "flow_ready_min": "11883"
+        }
+      ]
+    },
+    {
+      "task_id": "T00046",
+      "machine_id": "G1",
+      "operation_code": "Z0706",
+      "occupation_start_min": "11883",
+      "production_end_min": "12010",
+      "release_min": "12060",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11883",
+          "end_min": "11883",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11883",
+          "end_min": "11903",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "11903",
+          "end_min": "12010",
+          "work_min": "107"
+        },
+        {
+          "kind": "transport",
+          "start_min": "12010",
+          "end_min": "12060",
+          "work_min": "50"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J10-Z0706",
+          "qty_units": 367,
+          "qty_kg": "367",
+          "flow_ready_min": "12060"
+        }
+      ]
+    },
+    {
+      "task_id": "T00047",
+      "machine_id": "X1",
+      "operation_code": "Z0553",
+      "occupation_start_min": "12060",
+      "production_end_min": "12124",
+      "release_min": "12124",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12060",
+          "end_min": "12060",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12060",
+          "end_min": "12070",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "12070",
+          "end_min": "12124",
+          "work_min": "54"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J10-Z0553",
+          "qty_units": 367,
+          "qty_kg": "367",
+          "flow_ready_min": "12139"
+        }
+      ]
+    },
+    {
+      "task_id": "T00048",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "12139",
+      "production_end_min": "12389",
+      "release_min": "12389",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12139",
+          "end_min": "12139",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12139",
+          "end_min": "12159",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "12159",
+          "end_min": "12389",
+          "work_min": "230"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J10-Z0557",
+          "qty_units": 367,
+          "qty_kg": "367",
+          "flow_ready_min": "12449"
+        }
+      ]
+    },
+    {
+      "task_id": "T00049",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "12476",
+      "production_end_min": "12543",
+      "release_min": "12543",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12476",
+          "end_min": "12476",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12476",
+          "end_min": "12486",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "12486",
+          "end_min": "12543",
+          "work_min": "57"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J07-Z0588",
+          "qty_units": 247,
+          "qty_kg": "247",
+          "flow_ready_min": "12563"
+        }
+      ]
+    },
+    {
+      "task_id": "T00050",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "12563",
+      "production_end_min": "12839",
+      "release_min": "12839",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12563",
+          "end_min": "12563",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12563",
+          "end_min": "12583",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "12583",
+          "end_min": "12839",
+          "work_min": "256"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J07-Z0557",
+          "qty_units": 247,
+          "qty_kg": "247",
+          "flow_ready_min": "12899"
+        }
+      ]
+    },
+    {
+      "task_id": "T00051",
+      "machine_id": "B2",
+      "operation_code": "Z0548",
+      "occupation_start_min": "11572",
+      "production_end_min": "13086",
+      "release_min": "13086",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "11572",
+          "end_min": "11572",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "11572",
+          "end_min": "11577",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "11577",
+          "end_min": "11646",
+          "work_min": "69"
+        },
+        {
+          "kind": "detection",
+          "start_min": "11646",
+          "end_min": "13086",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J16-Z0548",
+          "qty_units": 259,
+          "qty_kg": "259",
+          "flow_ready_min": "13086"
+        }
+      ]
+    },
+    {
+      "task_id": "T00052",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "12966",
+      "production_end_min": "13381",
+      "release_min": "13381",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12966",
+          "end_min": "13086",
+          "work_min": "120"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13086",
+          "end_min": "13116",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "13116",
+          "end_min": "13381",
+          "work_min": "265"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J16-Z0549",
+          "qty_units": 259,
+          "qty_kg": "259",
+          "flow_ready_min": "13381"
+        }
+      ]
+    },
+    {
+      "task_id": "T00053",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "13381",
+      "production_end_min": "13463",
+      "release_min": "13463",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13381",
+          "end_min": "13381",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13381",
+          "end_min": "13391",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "13391",
+          "end_min": "13463",
+          "work_min": "72"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J16-Z0588",
+          "qty_units": 259,
+          "qty_kg": "259",
+          "flow_ready_min": "13483"
+        }
+      ]
+    },
+    {
+      "task_id": "T00054",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "13483",
+      "production_end_min": "13751",
+      "release_min": "13751",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13483",
+          "end_min": "13483",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13483",
+          "end_min": "13503",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "13503",
+          "end_min": "13751",
+          "work_min": "248"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J16-Z0557",
+          "qty_units": 259,
+          "qty_kg": "259",
+          "flow_ready_min": "13811"
+        }
+      ]
+    },
+    {
+      "task_id": "T00055",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "12179",
+      "production_end_min": "13689",
+      "release_min": "13689",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12179",
+          "end_min": "12179",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12179",
+          "end_min": "12189",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "12189",
+          "end_min": "12249",
+          "work_min": "60"
+        },
+        {
+          "kind": "detection",
+          "start_min": "12249",
+          "end_min": "13689",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J14-Z0548",
+          "qty_units": 196,
+          "qty_kg": "196",
+          "flow_ready_min": "13689"
+        }
+      ]
+    },
+    {
+      "task_id": "T00056",
+      "machine_id": "S3",
+      "operation_code": "Z0549",
+      "occupation_start_min": "13689",
+      "production_end_min": "13981",
+      "release_min": "13981",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13689",
+          "end_min": "13689",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13689",
+          "end_min": "13709",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "13709",
+          "end_min": "13981",
+          "work_min": "272"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J14-Z0549",
+          "qty_units": 196,
+          "qty_kg": "196",
+          "flow_ready_min": "13981"
+        }
+      ]
+    },
+    {
+      "task_id": "T00057",
+      "machine_id": "P2",
+      "operation_code": "Z0551",
+      "occupation_start_min": "13981",
+      "production_end_min": "14035",
+      "release_min": "14035",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13981",
+          "end_min": "13981",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13981",
+          "end_min": "13986",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "13986",
+          "end_min": "14035",
+          "work_min": "49"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J14-Z0551",
+          "qty_units": 196,
+          "qty_kg": "196",
+          "flow_ready_min": "14060"
+        }
+      ]
+    },
+    {
+      "task_id": "T00058",
+      "machine_id": "F2",
+      "operation_code": "Z0557",
+      "occupation_start_min": "14060",
+      "production_end_min": "14375",
+      "release_min": "14375",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14060",
+          "end_min": "14060",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14060",
+          "end_min": "14075",
+          "work_min": "15"
+        },
+        {
+          "kind": "production",
+          "start_min": "14075",
+          "end_min": "14375",
+          "work_min": "300"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J14-Z0557",
+          "qty_units": 196,
+          "qty_kg": "196",
+          "flow_ready_min": "14435"
+        }
+      ]
+    },
+    {
+      "task_id": "T00059",
+      "machine_id": "B3",
+      "operation_code": "Z0548",
+      "occupation_start_min": "12443",
+      "production_end_min": "13981",
+      "release_min": "13981",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "12443",
+          "end_min": "12443",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "12443",
+          "end_min": "12448",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "12448",
+          "end_min": "12541",
+          "work_min": "93"
+        },
+        {
+          "kind": "detection",
+          "start_min": "12541",
+          "end_min": "13981",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J03-Z0548",
+          "qty_units": 201,
+          "qty_kg": "201",
+          "flow_ready_min": "13981"
+        }
+      ]
+    },
+    {
+      "task_id": "T00060",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "13381",
+      "production_end_min": "14317",
+      "release_min": "14317",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13381",
+          "end_min": "13981",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13981",
+          "end_min": "14011",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "14011",
+          "end_min": "14317",
+          "work_min": "306"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J03-Z0549",
+          "qty_units": 201,
+          "qty_kg": "201",
+          "flow_ready_min": "14317"
+        }
+      ]
+    },
+    {
+      "task_id": "T00061",
+      "machine_id": "G1",
+      "operation_code": "Z0706",
+      "occupation_start_min": "14317",
+      "production_end_min": "14451",
+      "release_min": "14481",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14317",
+          "end_min": "14317",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14317",
+          "end_min": "14337",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "14337",
+          "end_min": "14451",
+          "work_min": "114"
+        },
+        {
+          "kind": "transport",
+          "start_min": "14451",
+          "end_min": "14481",
+          "work_min": "30"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J03-Z0706",
+          "qty_units": 201,
+          "qty_kg": "201",
+          "flow_ready_min": "14481"
+        }
+      ]
+    },
+    {
+      "task_id": "T00062",
+      "machine_id": "X1",
+      "operation_code": "Z0553",
+      "occupation_start_min": "14481",
+      "production_end_min": "14552",
+      "release_min": "14552",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14481",
+          "end_min": "14481",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14481",
+          "end_min": "14491",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "14491",
+          "end_min": "14552",
+          "work_min": "61"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J03-Z0553",
+          "qty_units": 201,
+          "qty_kg": "201",
+          "flow_ready_min": "14567"
+        }
+      ]
+    },
+    {
+      "task_id": "T00063",
+      "machine_id": "F3",
+      "operation_code": "Z0557",
+      "occupation_start_min": "14567",
+      "production_end_min": "14842",
+      "release_min": "14842",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14567",
+          "end_min": "14567",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14567",
+          "end_min": "14582",
+          "work_min": "15"
+        },
+        {
+          "kind": "production",
+          "start_min": "14582",
+          "end_min": "14842",
+          "work_min": "260"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J03-Z0557",
+          "qty_units": 201,
+          "qty_kg": "201",
+          "flow_ready_min": "14902"
+        }
+      ]
+    },
+    {
+      "task_id": "T00064",
+      "machine_id": "B2",
+      "operation_code": "Z0548",
+      "occupation_start_min": "13086",
+      "production_end_min": "14617",
+      "release_min": "14617",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13086",
+          "end_min": "13086",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13086",
+          "end_min": "13091",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "13091",
+          "end_min": "13177",
+          "work_min": "86"
+        },
+        {
+          "kind": "detection",
+          "start_min": "13177",
+          "end_min": "14617",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J04-Z0548",
+          "qty_units": 216,
+          "qty_kg": "216",
+          "flow_ready_min": "14617"
+        }
+      ]
+    },
+    {
+      "task_id": "T00065",
+      "machine_id": "S2",
+      "operation_code": "Z0549",
+      "occupation_start_min": "14017",
+      "production_end_min": "14906",
+      "release_min": "14906",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14017",
+          "end_min": "14617",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14617",
+          "end_min": "14637",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "14637",
+          "end_min": "14906",
+          "work_min": "269"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J04-Z0549",
+          "qty_units": 216,
+          "qty_kg": "216",
+          "flow_ready_min": "14906"
+        }
+      ]
+    },
+    {
+      "task_id": "T00066",
+      "machine_id": "P2",
+      "operation_code": "Z0551",
+      "occupation_start_min": "14906",
+      "production_end_min": "14955",
+      "release_min": "14955",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14906",
+          "end_min": "14906",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14906",
+          "end_min": "14911",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "14911",
+          "end_min": "14955",
+          "work_min": "44"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J04-Z0551",
+          "qty_units": 216,
+          "qty_kg": "216",
+          "flow_ready_min": "14980"
+        }
+      ]
+    },
+    {
+      "task_id": "T00067",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "14980",
+      "production_end_min": "15261",
+      "release_min": "15261",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14980",
+          "end_min": "14980",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14980",
+          "end_min": "15000",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "15000",
+          "end_min": "15261",
+          "work_min": "261"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J04-Z0557",
+          "qty_units": 216,
+          "qty_kg": "216",
+          "flow_ready_min": "15321"
+        }
+      ]
+    },
+    {
+      "task_id": "T00068",
+      "machine_id": "B1",
+      "operation_code": "Z0548",
+      "occupation_start_min": "13689",
+      "production_end_min": "15218",
+      "release_min": "15218",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13689",
+          "end_min": "13689",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13689",
+          "end_min": "13699",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "13699",
+          "end_min": "13778",
+          "work_min": "79"
+        },
+        {
+          "kind": "detection",
+          "start_min": "13778",
+          "end_min": "15218",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J15-Z0548",
+          "qty_units": 263,
+          "qty_kg": "263",
+          "flow_ready_min": "15218"
+        }
+      ]
+    },
+    {
+      "task_id": "T00069",
+      "machine_id": "S3",
+      "operation_code": "Z0549",
+      "occupation_start_min": "14618",
+      "production_end_min": "15519",
+      "release_min": "15519",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14618",
+          "end_min": "15218",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "15218",
+          "end_min": "15238",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "15238",
+          "end_min": "15519",
+          "work_min": "281"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J15-Z0549",
+          "qty_units": 263,
+          "qty_kg": "263",
+          "flow_ready_min": "15519"
+        }
+      ]
+    },
+    {
+      "task_id": "T00070",
+      "machine_id": "P2",
+      "operation_code": "Z0551",
+      "occupation_start_min": "15519",
+      "production_end_min": "15565",
+      "release_min": "15565",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "15519",
+          "end_min": "15519",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "15519",
+          "end_min": "15524",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "15524",
+          "end_min": "15565",
+          "work_min": "41"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J15-Z0551",
+          "qty_units": 263,
+          "qty_kg": "263",
+          "flow_ready_min": "15590"
+        }
+      ]
+    },
+    {
+      "task_id": "T00071",
+      "machine_id": "B3",
+      "operation_code": "Z0548",
+      "occupation_start_min": "13981",
+      "production_end_min": "15512",
+      "release_min": "15512",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "13981",
+          "end_min": "13981",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "13981",
+          "end_min": "13986",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "13986",
+          "end_min": "14072",
+          "work_min": "86"
+        },
+        {
+          "kind": "detection",
+          "start_min": "14072",
+          "end_min": "15512",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J13-Z0548",
+          "qty_units": 158,
+          "qty_kg": "158",
+          "flow_ready_min": "15512"
+        }
+      ]
+    },
+    {
+      "task_id": "T00072",
+      "machine_id": "S2",
+      "operation_code": "Z0549",
+      "occupation_start_min": "15512",
+      "production_end_min": "15826",
+      "release_min": "15826",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "15512",
+          "end_min": "15512",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "15512",
+          "end_min": "15532",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "15532",
+          "end_min": "15826",
+          "work_min": "294"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J13-Z0549",
+          "qty_units": 158,
+          "qty_kg": "158",
+          "flow_ready_min": "15826"
+        }
+      ]
+    },
+    {
+      "task_id": "T00073",
+      "machine_id": "P2",
+      "operation_code": "Z0551",
+      "occupation_start_min": "15826",
+      "production_end_min": "15884",
+      "release_min": "15884",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "15826",
+          "end_min": "15826",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "15826",
+          "end_min": "15831",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "15831",
+          "end_min": "15884",
+          "work_min": "53"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J13-Z0551",
+          "qty_units": 158,
+          "qty_kg": "158",
+          "flow_ready_min": "15909"
+        }
+      ]
+    },
+    {
+      "task_id": "T00074",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "15590",
+      "production_end_min": "15910",
+      "release_min": "15910",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "15590",
+          "end_min": "15590",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "15590",
+          "end_min": "15610",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "15610",
+          "end_min": "15910",
+          "work_min": "300"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J15-Z0557",
+          "qty_units": 263,
+          "qty_kg": "263",
+          "flow_ready_min": "15970"
+        }
+      ]
+    },
+    {
+      "task_id": "T00075",
+      "machine_id": "F3",
+      "operation_code": "Z0557",
+      "occupation_start_min": "15909",
+      "production_end_min": "16179",
+      "release_min": "16179",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "15909",
+          "end_min": "15909",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "15909",
+          "end_min": "15924",
+          "work_min": "15"
+        },
+        {
+          "kind": "production",
+          "start_min": "15924",
+          "end_min": "16179",
+          "work_min": "255"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J13-Z0557",
+          "qty_units": 158,
+          "qty_kg": "158",
+          "flow_ready_min": "16239"
+        }
+      ]
+    },
+    {
+      "task_id": "T00076",
+      "machine_id": "B2",
+      "operation_code": "Z0548",
+      "occupation_start_min": "14617",
+      "production_end_min": "16144",
+      "release_min": "16144",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "14617",
+          "end_min": "14617",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "14617",
+          "end_min": "14622",
+          "work_min": "5"
+        },
+        {
+          "kind": "production",
+          "start_min": "14622",
+          "end_min": "14704",
+          "work_min": "82"
+        },
+        {
+          "kind": "detection",
+          "start_min": "14704",
+          "end_min": "16144",
+          "work_min": "1440"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J09-Z0548",
+          "qty_units": 185,
+          "qty_kg": "185",
+          "flow_ready_min": "16144"
+        }
+      ]
+    },
+    {
+      "task_id": "T00077",
+      "machine_id": "S1",
+      "operation_code": "Z0549",
+      "occupation_start_min": "15544",
+      "production_end_min": "16479",
+      "release_min": "16479",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "15544",
+          "end_min": "16144",
+          "work_min": "600"
+        },
+        {
+          "kind": "setup",
+          "start_min": "16144",
+          "end_min": "16174",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "16174",
+          "end_min": "16479",
+          "work_min": "305"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J09-Z0549",
+          "qty_units": 185,
+          "qty_kg": "185",
+          "flow_ready_min": "16479"
+        }
+      ]
+    },
+    {
+      "task_id": "T00078",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "16479",
+      "production_end_min": "16560",
+      "release_min": "16560",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "16479",
+          "end_min": "16479",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "16479",
+          "end_min": "16489",
+          "work_min": "10"
+        },
+        {
+          "kind": "production",
+          "start_min": "16489",
+          "end_min": "16560",
+          "work_min": "71"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J09-Z0588",
+          "qty_units": 185,
+          "qty_kg": "185",
+          "flow_ready_min": "16580"
+        }
+      ]
+    },
+    {
+      "task_id": "T00079",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "16580",
+      "production_end_min": "16834",
+      "release_min": "16834",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "16580",
+          "end_min": "16580",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "16580",
+          "end_min": "16600",
+          "work_min": "20"
+        },
+        {
+          "kind": "production",
+          "start_min": "16600",
+          "end_min": "16834",
+          "work_min": "234"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J09-Z0557",
+          "qty_units": 185,
+          "qty_kg": "185",
+          "flow_ready_min": "16894"
+        }
+      ]
+    }
+  ]
+}

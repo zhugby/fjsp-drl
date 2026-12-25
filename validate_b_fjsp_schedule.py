@@ -11,7 +11,7 @@ from b_fjsp.schedule_validator import validate_schedule
 from b_fjsp.state import commit, create_initial_state, metrics
 
 # 默认验证全部案例，可改成某一个案例的子目录。
-INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
+INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp" / "train"
 RUN_TESTS = True
 
 

@@ -14,7 +14,7 @@ from b_fjsp.encoding.schema import (CANDIDATE_FEATURES, MACHINE_FEATURES, MEMBER
 from validate_b_fjsp_encoding import encode_episode
 from validate_b_fjsp_environment import earliest_release_index
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class EncodingTests(unittest.TestCase):

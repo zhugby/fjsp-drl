@@ -9,7 +9,7 @@ from b_fjsp.encoding import EncoderConfig
 from b_fjsp.learning import BusinessPPOTrainer, PPOConfig
 from train_b_fjsp_ppo import load_instances
 
-INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
+INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp" / "train"
 RUN_TESTS = True
 
 

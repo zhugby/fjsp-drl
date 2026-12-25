@@ -9,7 +9,7 @@ from unittest.mock import patch
 from b_fjsp.schedule_validator import validate_schedule
 from validate_b_fjsp_schedule import build_reference_schedules, validate_case
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 D = Decimal
 
 

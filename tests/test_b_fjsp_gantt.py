@@ -17,7 +17,7 @@ from b_fjsp.learning.baselines import benchmark_trials
 from b_fjsp.schedule_validator import validate_schedule
 from validate_b_fjsp_schedule import build_reference_schedules
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class GanttTests(unittest.TestCase):
@@ -215,16 +215,21 @@ class GanttTests(unittest.TestCase):
         import run_b_fjsp_experiment as entry
         instance = self.fixtures[0][0]
         with TemporaryDirectory() as folder, \
+                patch.object(entry, "MODE", "train"), \
                 patch.object(entry, "OUTPUT_ROOT", Path(folder)), \
                 patch.object(entry, "load_instances", return_value=[instance]), \
                 patch.object(entry, "load_reference_metrics", return_value={}), \
                 patch.object(entry, "run_experiment", return_value=(Path(folder)/"seed_0",)) as train, \
                 patch.object(entry, "generate_curves", return_value=[]), \
                 patch.object(entry, "export_experiment_gantts", return_value=Path(folder)/"gantt") as export, \
-                patch("builtins.print"):
+                patch("builtins.print") as printer:
             entry.main()
             run = train.call_args.args[1]
             export.assert_called_once_with(run, [instance])
+            output = "\n".join(str(call.args[0]) for call in printer.call_args_list)
+            self.assertIn("训练算法耗时", output)
+            self.assertIn("学习曲线和甘特图导出耗时", output)
+            self.assertIn("本次训练调用总耗时", output)
 
 
 if __name__ == "__main__":

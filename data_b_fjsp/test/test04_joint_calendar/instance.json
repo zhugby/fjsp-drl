@@ -1,0 +1,218 @@
+{
+  "instance_config": [
+    {
+      "instance_id": "test04_joint_calendar",
+      "name": "联排加工与日历变化",
+      "schedule_start": "2026-01-05T08:00:00+08:00",
+      "timezone": "Asia/Shanghai",
+      "horizon_min": 120000,
+      "weight_step_kg": 1,
+      "rule_version": "demo_v1",
+      "rules": {
+        "ball_detection_min": 1440,
+        "ball_detection_clock": "work_calendar",
+        "spray_first_start_enabled": false,
+        "spray_first_start_min": 120,
+        "spray_change_min": 120,
+        "spray_wash_min": 600,
+        "spray_wash_threshold_kg": 12000,
+        "spray_pretreatment_waits_for_material": false,
+        "mixing_transport_step_kg": 120,
+        "mixing_transport_step_min": 10,
+        "mixing_transport_base_min": 10
+      },
+      "objective": {
+        "alpha": 0.6,
+        "beta": 0.4,
+        "k1": 3600,
+        "k2": 10000
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "job_id": "J01",
+      "route_code": "press",
+      "material_code": "A01",
+      "product_name": "标准坯料",
+      "material_type": "A系",
+      "particle_grade": "coarse"
+    }
+  ],
+  "operations": [
+    {
+      "operation_id": "J01-Z0548",
+      "job_id": "J01",
+      "seq_no": 1,
+      "operation_code": "Z0548",
+      "required_qty_kg": 257,
+      "material_ready_min": 19
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "job_id": "J01",
+      "seq_no": 2,
+      "operation_code": "Z0549",
+      "required_qty_kg": 257,
+      "material_ready_min": 93
+    },
+    {
+      "operation_id": "J01-Z0551",
+      "job_id": "J01",
+      "seq_no": 3,
+      "operation_code": "Z0551",
+      "required_qty_kg": 257,
+      "material_ready_min": 148
+    },
+    {
+      "operation_id": "J01-Z0557",
+      "job_id": "J01",
+      "seq_no": 4,
+      "operation_code": "Z0557",
+      "required_qty_kg": 257,
+      "material_ready_min": 70
+    }
+  ],
+  "machines": [
+    {
+      "machine_id": "B1",
+      "machine_name": "球磨机 B1",
+      "machine_type": "ball_mill"
+    },
+    {
+      "machine_id": "S1",
+      "machine_name": "喷雾塔 S1",
+      "machine_type": "spray_dryer"
+    },
+    {
+      "machine_id": "P1",
+      "machine_name": "压机 P1",
+      "machine_type": "press"
+    },
+    {
+      "machine_id": "F1",
+      "machine_name": "烧结炉 F1",
+      "machine_type": "sintering_furnace",
+      "batch_capacity_kg": 576
+    },
+    {
+      "machine_id": "S2",
+      "machine_name": "喷雾塔 S2",
+      "machine_type": "spray_dryer"
+    }
+  ],
+  "operation_machine_options": [
+    {
+      "operation_id": "J01-Z0548",
+      "machine_id": "B1",
+      "intrinsic_setup_min": 0,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 72
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "machine_id": "S1",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 281
+    },
+    {
+      "operation_id": "J01-Z0549",
+      "machine_id": "S2",
+      "intrinsic_setup_min": 30,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 283
+    },
+    {
+      "operation_id": "J01-Z0551",
+      "machine_id": "P1",
+      "intrinsic_setup_min": 0,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 40
+    },
+    {
+      "operation_id": "J01-Z0557",
+      "machine_id": "F1",
+      "intrinsic_setup_min": 0,
+      "processing_mode": "fixed",
+      "post_process_min": 0,
+      "post_process_clock": "elapsed",
+      "fixed_processing_min": 97
+    }
+  ],
+  "machine_calendars": [
+    {
+      "machine_id": "B1",
+      "start_min": 0,
+      "end_min": 120000
+    },
+    {
+      "machine_id": "S1",
+      "start_min": 0,
+      "end_min": 120000
+    },
+    {
+      "machine_id": "P1",
+      "start_min": 0,
+      "end_min": 120000
+    },
+    {
+      "machine_id": "F1",
+      "start_min": 0,
+      "end_min": 120000
+    },
+    {
+      "machine_id": "S2",
+      "start_min": 0,
+      "end_min": 1800
+    },
+    {
+      "machine_id": "S2",
+      "start_min": 2000,
+      "end_min": 120000
+    }
+  ],
+  "machine_initial_states": [
+    {
+      "machine_id": "B1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "S1",
+      "available_min": 1700,
+      "last_material_code": "A00",
+      "last_material_type": "A系",
+      "last_particle_grade": "coarse",
+      "qty_since_wash_kg": 0,
+      "last_wash_end_min": null,
+      "is_clean_start": false
+    },
+    {
+      "machine_id": "P1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "F1",
+      "available_min": 0
+    },
+    {
+      "machine_id": "S2",
+      "available_min": 1700,
+      "last_material_code": "A00",
+      "last_material_type": "A系",
+      "last_particle_grade": "coarse",
+      "qty_since_wash_kg": 0,
+      "last_wash_end_min": null,
+      "is_clean_start": false
+    }
+  ],
+  "operation_initial_states": []
+}

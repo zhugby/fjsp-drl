@@ -308,9 +308,15 @@ def export_gantt(run_directory, instances, *, checkpoint_name="stage2_latest.pt"
         case = case_payload(instance, selected, report, source=source, trial=trial,
                             trial_count=trial_count, valid_trials=valid_trials, recorded=recorded)
         fields = ("parent_source", "selected_candidate_id", "selected_trial_seed", "selection_protocol",
-                  "postprocess_attempts", "postprocess_valid")
+                  "postprocess_attempts", "postprocess_valid", "baseline_origin")
         case.update({name: provenance[name] for name in fields if name in provenance})
         case["source_label"] = source_label(source, trial, provenance.get("parent_source"))
+        if provenance.get("baseline_origin", "").startswith("heldout_rule:"):
+            rule = provenance["baseline_origin"].split(":", 1)[1]
+            if source == "retained_baseline":
+                case["source_label"] = "新实例规则基准 · "+rule
+            elif source == "ready_sinter" and provenance.get("parent_source") == "retained_baseline":
+                case["source_label"] = "烧结重排 · 新实例规则基准 · "+rule
         directory = output / instance.config.instance_id
         directory.mkdir(parents=True, exist_ok=True)
         export_csv(instance, selected, directory)

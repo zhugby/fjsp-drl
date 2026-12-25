@@ -23,10 +23,14 @@ from b_fjsp.learning.ppo import PPOConfig
 from b_fjsp.learning.run_logging import RunLogger
 from b_fjsp.learning.trainer import BusinessPPOTrainer, ScheduleSolution
 from b_fjsp.schedule_validator import validate_schedule
+from b_fjsp.dataset import business_fingerprint, build_test_instances
+from b_fjsp.learning.checkpoint import instance_signature
+from b_fjsp.learning.generalization import check_holdout, evaluate_generalization
+from train_b_fjsp_ppo import load_instances
 from validate_b_fjsp_schedule import build_reference_schedules
 from validate_b_fjsp_experiment import validate_output
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class ExperimentTests(unittest.TestCase):
@@ -284,6 +288,114 @@ class ExperimentTests(unittest.TestCase):
         for kwargs in (dict(seeds=(0, 0)), dict(stage1_updates=0), dict(search_attempts=True)):
             with self.assertRaises(ValueError):
                 ExperimentConfig(**kwargs)
+
+    def test_train_test_split_and_all_holdout_witnesses(self):
+        """根目录默认只加载训练集，十个留出实例与训练内容分离且可行。"""
+        train = load_instances(ROOT.parent)
+        test = load_instances(ROOT.parent/"test")
+        self.assertEqual(len(train), 7)
+        self.assertEqual(len(test), 10)
+        self.assertEqual(len(load_reference_metrics(train, ROOT.parent)), 7)
+        metadata = dict(training_ids=[i.config.instance_id for i in train], validation_ids=[],
+                        instance_signatures={i.config.instance_id:instance_signature(i) for i in train})
+        check_holdout(test, metadata)
+        self.assertEqual(max(len(i.jobs_by_id) for i in test), 18)
+        for instance in test:
+            folder = ROOT.parent/"test"/instance.config.instance_id
+            from b_fjsp.learning.checkpoint import task_from_dict
+            witness = json.loads((folder/"feasible_schedule.json").read_text())
+            report = validate_schedule(instance, [task_from_dict(t) for t in witness["tasks"]])
+            self.assertTrue(report.valid and report.complete)
+
+    def test_holdout_generator_is_reproducible_and_does_not_overwrite_train(self):
+        """同种子复现现有测试集，训练源文件保持原样，禁止重复覆盖。"""
+        before = {p:p.read_bytes() for p in ROOT.glob("*/instance.json")}
+        with TemporaryDirectory() as folder:
+            output = Path(folder)/"test"
+            manifest = build_test_instances(ROOT, output)
+            self.assertEqual(manifest, json.loads((ROOT.parent/"test/manifest.json").read_text()))
+            for entry in manifest["instances"]:
+                relative = Path(entry["instance_id"])/"instance.json"
+                self.assertEqual((output/relative).read_bytes(), (ROOT.parent/"test"/relative).read_bytes())
+            with self.assertRaises(FileExistsError):
+                build_test_instances(ROOT, output)
+        self.assertTrue(all(path.read_bytes() == content for path,content in before.items()))
+        with self.assertRaises(ValueError):
+            build_test_instances(ROOT, ROOT)
+
+    def test_holdout_rejects_seen_id_renamed_content_and_duplicates(self):
+        """仅改实例编号不能伪造泛化数据，重复留出内容和缺少训练签名也应拒绝。"""
+        original = self.instances[0]
+        renamed = replace(original, config=replace(original.config, instance_id="renamed", name="renamed"))
+        metadata = dict(training_ids=[original.config.instance_id],
+                        instance_signatures={original.config.instance_id:instance_signature(original)})
+        for instances in ([original], [renamed]):
+            with self.assertRaises(ValueError):
+                check_holdout(instances, metadata)
+        test = load_instances(ROOT.parent/"test")[:1]
+        with self.assertRaises(ValueError):
+            check_holdout(test+test, metadata)
+        with self.assertRaises(ValueError):
+            check_holdout(test, {})
+
+    def test_generalization_freezes_model_schema_rng_and_ignores_witness(self):
+        """全新图规模和类别仅推理，不拟合词表、不更新 Adam、不读取证明排程。"""
+        instance, baseline = self.final_fixture()
+        trainer = BusinessPPOTrainer([instance], stage="stage2",
+            baseline_solutions={instance.config.instance_id:baseline},
+            encoder_config=EncoderConfig(hidden_dim=16, category_dim=4), evaluation_attempts=1)
+        heldout = load_instances(ROOT.parent/"test")
+        selected = [heldout[0], heldout[-1]]
+        with TemporaryDirectory() as folder:
+            checkpoint = Path(folder)/"source.pt"
+            trainer.save(checkpoint)
+            checkpoint_before = checkpoint.read_bytes()
+            rng = torch.get_rng_state().clone()
+            python_rng = random.getstate()
+            original_read = Path.read_text
+
+            def safe_read(path, *args, **kwargs):
+                """读取证明文件将直接让测试失败，确保评估没有使用数据构造答案。"""
+                if path.name == "feasible_schedule.json":
+                    raise AssertionError("评估器不能读取可行性证明")
+                return original_read(path, *args, **kwargs)
+
+            with patch.object(FeatureSchema, "fit", side_effect=AssertionError("不能重建测试词表")), \
+                    patch("torch.optim.Adam.step", side_effect=AssertionError("不能更新模型")), \
+                    patch.object(Path, "read_text", safe_read):
+                result = evaluate_generalization(checkpoint, selected, Path(folder)/"evaluation", attempts=1)
+            self.assertTrue(torch.equal(rng, torch.get_rng_state()))
+            self.assertEqual(python_rng, random.getstate())
+            self.assertEqual(checkpoint_before, checkpoint.read_bytes())
+            self.assertEqual(result["final_complete"], 2)
+            self.assertTrue(result["model_unchanged"])
+            self.assertGreaterEqual(result["algorithm_seconds"], 0)
+            self.assertGreaterEqual(result["chart_seconds"], 0)
+            directory = Path(folder)/"evaluation"
+            self.assertFalse(list(directory.rglob("*.pt")))
+            manifest = json.loads((directory/"run_config.json").read_text())
+            self.assertEqual(manifest["schema"], trainer.schema.to_json())
+            self.assertGreater(manifest["unknown_categories"][selected[-1].config.instance_id]["material_type"], 0)
+            self.assertTrue((directory/"gantt/index.html").exists())
+            self.assertTrue((directory/"report.md").exists())
+
+    def test_unified_entry_evaluation_mode_never_starts_training(self):
+        """同一运行入口切换评估模式后直接调用泛化模块，不生成训练更新。"""
+        import run_b_fjsp_experiment as entry
+        test = load_instances(ROOT.parent/"test")[:1]
+        answer = dict(greedy_complete=0, instances={"case":{}}, valid_samples=0, total_samples=1,
+                      gantt="gantt/index.html", algorithm_seconds=2.5, chart_seconds=1.2)
+        with patch.object(entry, "MODE", "evaluate"), \
+                patch.object(entry, "load_instances", return_value=test), \
+                patch.object(entry, "evaluate_generalization", return_value=answer) as evaluator, \
+                patch.object(entry, "run_experiment", side_effect=AssertionError("评估不能启动训练")), \
+                patch("builtins.print") as printer:
+            entry.main()
+        self.assertEqual(evaluator.call_args.args[1], test)
+        output = "\n".join(str(call.args[0]) for call in printer.call_args_list)
+        self.assertIn("泛化算法耗时：2.50 秒", output)
+        self.assertIn("甘特图导出耗时：1.20 秒", output)
+        self.assertIn("本次泛化调用总耗时", output)
 
 
 if __name__ == "__main__":

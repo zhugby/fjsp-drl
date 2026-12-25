@@ -18,7 +18,7 @@ from b_fjsp.schedule import DecodeFailure
 from b_fjsp.state import commit, create_initial_state
 from validate_b_fjsp_candidates import run_case
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class CandidateTests(unittest.TestCase):

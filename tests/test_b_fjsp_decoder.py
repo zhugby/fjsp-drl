@@ -14,7 +14,7 @@ from b_fjsp.replay import replay_case
 from b_fjsp.schedule import DecodeFailure
 from b_fjsp.state import commit, create_initial_state, metrics
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class DecoderTests(unittest.TestCase):

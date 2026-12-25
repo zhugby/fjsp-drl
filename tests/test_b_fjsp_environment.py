@@ -14,7 +14,7 @@ from b_fjsp.rewards import F1Baseline, RewardConfig
 from b_fjsp.schedule_validator import ScheduleIssue, ScheduleValidationReport
 from validate_b_fjsp_environment import earliest_release_index, run_case, run_episode
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 D = Decimal
 
 

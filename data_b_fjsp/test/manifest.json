@@ -1,0 +1,108 @@
+{
+  "split": "test",
+  "generator_seed": 314159,
+  "synthetic": true,
+  "description": "业务模板的参数与规模留出，不代表真实生产分布",
+  "instances": [
+    {
+      "instance_id": "test01_regular_release",
+      "template": "01_regular",
+      "seed": 314159,
+      "description": "齐套与加工时长扰动",
+      "jobs": 2,
+      "machines": 4,
+      "fingerprint": "a3d69439f709d9e20feff0091bf470a99e568514d78171c16da298de9c701b28",
+      "template_sha256": "a84928c2dc62954ae2fc64a450e80aed2ca77134002c9ab15ac671eb6c108a18"
+    },
+    {
+      "instance_id": "test02_regular_calendar",
+      "template": "01_regular",
+      "seed": 314160,
+      "description": "压制烧结日历变化",
+      "jobs": 2,
+      "machines": 4,
+      "fingerprint": "8b90d34564e3029f906ec2cebd17b822e93a3ec90e8bef8ac31062e0d4deb818",
+      "template_sha256": "a84928c2dc62954ae2fc64a450e80aed2ca77134002c9ab15ac671eb6c108a18"
+    },
+    {
+      "instance_id": "test03_spray_history",
+      "template": "02_spray_setup",
+      "seed": 314161,
+      "description": "喷雾历史累计量变化",
+      "jobs": 6,
+      "machines": 4,
+      "fingerprint": "59caec7d1e4b93b7fbe6723c123a277574a082a4a024392da79008432e3fdef6",
+      "template_sha256": "084cc6f769f7b0d8af601f91b1ea3eaaea937e8b2c958ae7ecae26407ddcb28a"
+    },
+    {
+      "instance_id": "test04_joint_calendar",
+      "template": "03_zero_wait_calendar",
+      "seed": 314162,
+      "description": "联排加工与日历变化",
+      "jobs": 1,
+      "machines": 5,
+      "fingerprint": "869ba79871816831c38bd143811f5ae7e25745131f2ebab6b8f9976e44714e18",
+      "template_sha256": "595aadf1c3f173c5ae55df1ecdd70e80483e876a14cdf219d28906db60f06243"
+    },
+    {
+      "instance_id": "test05_mixing_capacity",
+      "template": "04_mixing_split_merge",
+      "seed": 314163,
+      "description": "拌胶容量和分配变化",
+      "jobs": 3,
+      "machines": 3,
+      "fingerprint": "93413f3faabcd412fff631d6e8f0a9a7969666753a37b6a91d9d976afd495775",
+      "template_sha256": "f84d945984f28745891c111e8fd5386fd9ad62b29cc9c8616782e755cec7fcd7"
+    },
+    {
+      "instance_id": "test06_sinter_capacity",
+      "template": "05_sinter_split",
+      "seed": 314164,
+      "description": "烧结需求和容量变化",
+      "jobs": 1,
+      "machines": 1,
+      "fingerprint": "7473ae49c050d354e466cebef7225cdae1185f3116c96eaf4de46ee70fd645d9",
+      "template_sha256": "3e5f151e40c1421aa4a60a63cce1efd41d851101dc78c1e2149906c3ee81a83a"
+    },
+    {
+      "instance_id": "test07_in_progress",
+      "template": "06_in_progress",
+      "seed": 314165,
+      "description": "固定在制锚点下的后续扰动",
+      "jobs": 2,
+      "machines": 6,
+      "fingerprint": "5bae3b8eee18a20488448762a195ced73de58c7f72057608d597f5d9b9b4af46",
+      "template_sha256": "bbbb382b0191a94349168abf07ddefa4c537968bb2199e143f38c3eb3166bd82"
+    },
+    {
+      "instance_id": "test08_mixed_9jobs",
+      "template": "07_mixed_routes",
+      "seed": 314166,
+      "description": "同规模三路线新参数",
+      "jobs": 9,
+      "machines": 12,
+      "fingerprint": "84a046319f4772272e80d8638053234878fd38523d659c13557467b307345d4f",
+      "template_sha256": "c5ad8e1fefda59fcaf14f52f8498c8154a095e3cb4d7736f39762e151328b27c"
+    },
+    {
+      "instance_id": "test09_mixed_12jobs",
+      "template": "07_mixed_routes",
+      "seed": 314167,
+      "description": "12工单与新增并行设备",
+      "jobs": 12,
+      "machines": 15,
+      "fingerprint": "633aaf87ce6480ae77527601041be9d9913b772ed2e7045947ba32e7f466bba3",
+      "template_sha256": "c5ad8e1fefda59fcaf14f52f8498c8154a095e3cb4d7736f39762e151328b27c"
+    },
+    {
+      "instance_id": "test10_mixed_18jobs_ood",
+      "template": "07_mixed_routes",
+      "seed": 314168,
+      "description": "18工单、并行设备和未知物料类别",
+      "jobs": 18,
+      "machines": 15,
+      "fingerprint": "1272bf14e763099aa33dbdca8dad005b272b0814725e398bb5411ca7e976a38c",
+      "template_sha256": "c5ad8e1fefda59fcaf14f52f8498c8154a095e3cb4d7736f39762e151328b27c"
+    }
+  ]
+}

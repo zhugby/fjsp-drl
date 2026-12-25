@@ -10,7 +10,7 @@ from b_fjsp.check_instance import main
 from contextlib import redirect_stdout
 from io import StringIO
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class InputTests(unittest.TestCase):

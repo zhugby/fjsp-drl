@@ -6,7 +6,7 @@ from train_b_fjsp_ppo import load_instances
 
 PROJECT_DIR = Path(__file__).resolve().parent
 RUN_DIRECTORY = PROJECT_DIR / "save/b_fjsp_experiments/20261225_095529_007429"
-INPUT_PATH = PROJECT_DIR / "data_b_fjsp"
+INPUT_PATH = PROJECT_DIR / "data_b_fjsp" / "train"
 # latest 对应最后一次更新，stage2.pt 对应验证选中的最佳模型。
 CHECKPOINT_NAME = "stage2_latest.pt"
 

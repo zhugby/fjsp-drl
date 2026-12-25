@@ -5,7 +5,7 @@ import unittest
 from b_fjsp.replay import replay_case
 
 # 可改为某个案例子目录。
-INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
+INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp" / "train"
 # 同时运行日历、解码器及输入校验测试，可改为 False 只回放参考排程。
 RUN_TESTS = True
 

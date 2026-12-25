@@ -9,7 +9,7 @@ from b_fjsp.encoding import EncoderConfig
 from b_fjsp.learning import BusinessPPOTrainer, PPOConfig
 
 PROJECT_DIR = Path(__file__).resolve().parent
-TRAIN_DATA = PROJECT_DIR / "data_b_fjsp"
+TRAIN_DATA = PROJECT_DIR / "data_b_fjsp" / "train"
 # 真实实验请指定独立验证目录；None 表示在相同 demo 上做功能检查。
 VALIDATION_DATA = None
 OUTPUT_DIR = PROJECT_DIR / "save" / "b_fjsp_ppo"
@@ -30,6 +30,9 @@ FAILURE_PENALTY = 1
 def load_instances(directory):
     """支持全部案例目录或单个案例目录，返回稳定顺序的实例。"""
     directory = Path(directory)
+    # 数据集根目录默认只选择 train，禁止递归把留出测试集混入训练。
+    if (directory / "train").is_dir() and not (directory / "instance.json").is_file():
+        directory = directory / "train"
     paths = [directory / "instance.json"] if (directory / "instance.json").is_file() else sorted(
         directory.glob("*/instance.json"))
     if not paths:

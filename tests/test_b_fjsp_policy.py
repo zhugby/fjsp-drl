@@ -10,7 +10,7 @@ from b_fjsp.encoding import (EncoderConfig, FeatureSchema, build_encoding_input,
                              build_graph_template, collate_encoding_inputs)
 from b_fjsp.learning.policy import BusinessActorCritic, NoAvailableAction, PolicyOutput, legal_distribution
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 
 class PolicyTests(unittest.TestCase):

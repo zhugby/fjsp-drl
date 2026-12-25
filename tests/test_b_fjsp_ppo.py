@@ -31,7 +31,7 @@ from b_fjsp.sintering_baseline import ready_priority_sintering
 from b_fjsp.state import create_initial_state
 from validate_b_fjsp_schedule import build_reference_schedules
 
-ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp"
+ROOT = Path(__file__).resolve().parents[1] / "data_b_fjsp" / "train"
 
 D = Decimal
 

@@ -10,7 +10,7 @@ from b_fjsp.encoding import (BusinessHGNN, CandidateActionEncoder, EncoderConfig
 from validate_b_fjsp_environment import earliest_release_index
 
 # 使用项目 .venv 解释器；可选单个案例目录，关闭 RUN_TESTS 可只验证完整回合。
-INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
+INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp" / "train"
 RUN_TESTS = True
 
 

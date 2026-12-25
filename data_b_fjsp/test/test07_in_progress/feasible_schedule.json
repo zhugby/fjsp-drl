@@ -1,0 +1,185 @@
+{
+  "purpose": "仅用于证明实例可行，不作为策略或基准输入",
+  "tasks": [
+    {
+      "task_id": "T00001",
+      "machine_id": "S2",
+      "operation_code": "Z0549",
+      "occupation_start_min": "1580",
+      "production_end_min": "1994",
+      "release_min": "1994",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "1580",
+          "end_min": "1700",
+          "work_min": "120"
+        },
+        {
+          "kind": "setup",
+          "start_min": "1700",
+          "end_min": "1730",
+          "work_min": "30"
+        },
+        {
+          "kind": "production",
+          "start_min": "1730",
+          "end_min": "1994",
+          "work_min": "264"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0549",
+          "qty_units": 354,
+          "qty_kg": "354",
+          "flow_ready_min": "1994"
+        }
+      ]
+    },
+    {
+      "task_id": "T00002",
+      "machine_id": "P1",
+      "operation_code": "Z0551",
+      "occupation_start_min": "1994",
+      "production_end_min": "2042",
+      "release_min": "2042",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "1994",
+          "end_min": "1994",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "1994",
+          "end_min": "1994",
+          "work_min": "0"
+        },
+        {
+          "kind": "production",
+          "start_min": "1994",
+          "end_min": "2042",
+          "work_min": "48"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0551",
+          "qty_units": 354,
+          "qty_kg": "354",
+          "flow_ready_min": "2042"
+        }
+      ]
+    },
+    {
+      "task_id": "T00003",
+      "machine_id": "D1",
+      "operation_code": "Z0588",
+      "occupation_start_min": "2039",
+      "production_end_min": "2087",
+      "release_min": "2087",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "2039",
+          "end_min": "2039",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "2039",
+          "end_min": "2039",
+          "work_min": "0"
+        },
+        {
+          "kind": "production",
+          "start_min": "2039",
+          "end_min": "2087",
+          "work_min": "48"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0588",
+          "qty_units": 144,
+          "qty_kg": "144",
+          "flow_ready_min": "2087"
+        }
+      ]
+    },
+    {
+      "task_id": "T00004",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "2042",
+      "production_end_min": "2144",
+      "release_min": "2144",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "2042",
+          "end_min": "2042",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "2042",
+          "end_min": "2042",
+          "work_min": "0"
+        },
+        {
+          "kind": "production",
+          "start_min": "2042",
+          "end_min": "2144",
+          "work_min": "102"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J01-Z0557",
+          "qty_units": 354,
+          "qty_kg": "354",
+          "flow_ready_min": "2144"
+        }
+      ]
+    },
+    {
+      "task_id": "T00005",
+      "machine_id": "F1",
+      "operation_code": "Z0557",
+      "occupation_start_min": "2144",
+      "production_end_min": "2240",
+      "release_min": "2240",
+      "phases": [
+        {
+          "kind": "pretreatment",
+          "start_min": "2144",
+          "end_min": "2144",
+          "work_min": "0"
+        },
+        {
+          "kind": "setup",
+          "start_min": "2144",
+          "end_min": "2144",
+          "work_min": "0"
+        },
+        {
+          "kind": "production",
+          "start_min": "2144",
+          "end_min": "2240",
+          "work_min": "96"
+        }
+      ],
+      "members": [
+        {
+          "operation_id": "J02-Z0557",
+          "qty_units": 144,
+          "qty_kg": "144",
+          "flow_ready_min": "2240"
+        }
+      ]
+    }
+  ]
+}

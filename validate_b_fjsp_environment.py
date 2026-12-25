@@ -8,7 +8,7 @@ from b_fjsp.environment import BusinessSchedulingEnv
 from b_fjsp.rewards import F1Baseline, RewardConfig
 
 # 可指定单个案例目录；关闭 RUN_TESTS 可只运行 7 个案例的两阶段回合。
-INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
+INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp" / "train"
 RUN_TESTS = True
 
 

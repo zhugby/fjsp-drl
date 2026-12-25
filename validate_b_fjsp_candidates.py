@@ -9,7 +9,7 @@ from b_fjsp.schedule_validator import validate_schedule
 from b_fjsp.state import commit, create_initial_state, metrics
 
 # 可改为某个案例目录，RUN_TESTS=False 时只验证各案例闭环。
-INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp"
+INPUT_PATH = Path(__file__).resolve().parent / "data_b_fjsp" / "train"
 RUN_TESTS = True
 
 

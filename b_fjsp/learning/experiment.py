@@ -284,6 +284,8 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
 def load_reference_metrics(instances, directory):
     """读取已有可行参考目标供展示，参考目标不参与奖励、基准上限或模型选择。"""
     root = Path(directory)
+    if (root / "train").is_dir() and not (root / "instance.json").is_file():
+        root = root / "train"
     results = {}
     for instance in instances:
         path = root / instance.config.instance_id / "expected.json"
