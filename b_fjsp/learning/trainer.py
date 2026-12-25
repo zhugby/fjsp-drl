@@ -1,6 +1,7 @@
 """组织实例采样、独立验收、基准保留、阶段切换及可恢复训练。"""
 from copy import deepcopy
 from dataclasses import dataclass
+from time import monotonic
 
 import torch
 
@@ -23,6 +24,7 @@ class ScheduleSolution:
     tasks: tuple
     report: object
     source: str
+    preparation_seconds: float = 0.0
 
     @property
     def key(self):
@@ -34,6 +36,7 @@ class ScheduleSolution:
 def run_policy_episode(instance, policy, reward_config, candidate_config, episode_config,
                        *, deterministic=True, rule=False):
     """运行一条轨迹并独立验收，规则回放用于构建和保留可行基准。"""
+    started = monotonic()
     env = BusinessSchedulingEnv(instance, reward_config=reward_config,
                                  candidate_config=candidate_config, episode_config=episode_config)
     observation, info = env.reset(seed=0)
@@ -51,7 +54,8 @@ def run_policy_episode(instance, policy, reward_config, candidate_config, episod
     if info["episode_status"] != "COMPLETED" or not report.valid:
         return None, info["episode_status"]
     source = "rule_baseline" if rule else "policy_greedy" if deterministic else "policy_sample"
-    return ScheduleSolution(instance.config.instance_id, env.get_schedule(), report, source), "COMPLETED"
+    return ScheduleSolution(instance.config.instance_id, env.get_schedule(), report, source,
+                            monotonic() - started), "COMPLETED"
 
 
 class BusinessPPOTrainer:
@@ -104,7 +108,8 @@ class BusinessPPOTrainer:
             report = validate_schedule(instance, original.tasks)
             if not report.valid or not report.complete:
                 raise ValueError(f"基准独立验收失败 {key}")
-            self.baselines[key] = ScheduleSolution(key, original.tasks, report, original.source)
+            self.baselines[key] = ScheduleSolution(key, original.tasks, report, original.source,
+                                                   original.preparation_seconds)
         self.reward_configs = {}
         for key, instance in self.instances.items():
             baseline = None
@@ -146,6 +151,7 @@ class BusinessPPOTrainer:
         for instance in instances:
             key = instance.config.instance_id
             valid = []
+            search_started = monotonic()
             for attempt in range(self.evaluation_attempts):
                 solution, status = run_policy_episode(
                     instance, self.policy, self.reward_configs[key], self.candidate_config,
@@ -161,7 +167,7 @@ class BusinessPPOTrainer:
             report = validate_schedule(instance, stored.tasks)
             if not report.valid:
                 raise ValueError(f"保留基准无法通过当前独立验收 {key}")
-            incumbent = ScheduleSolution(key, stored.tasks, report, stored.source)
+            incumbent = ScheduleSolution(key, stored.tasks, report, stored.source, stored.preparation_seconds)
             winner = min([incumbent, *valid], key=lambda solution: solution.key)
             # 相同目标时优先标明本次策略确实生成的可行解。
             matching = [s for s in valid if s.key == winner.key]
@@ -169,7 +175,8 @@ class BusinessPPOTrainer:
                 winner = matching[0]
             elif winner is incumbent:
                 winner = ScheduleSolution(key, incumbent.tasks, incumbent.report, "retained_baseline")
-            selected[key] = winner
+            selected[key] = ScheduleSolution(key, winner.tasks, winner.report, winner.source,
+                                              stored.preparation_seconds + monotonic() - search_started)
         # 模型选择比较策略本身的结果，避免较强基准掩盖策略之间的差异。
         scored = [policy_results[key] or selected[key] for key in selected]
         score = (policy_failures, sum(float(s.key[0]) for s in scored),
@@ -179,27 +186,38 @@ class BusinessPPOTrainer:
                     attempts_failed=attempts_failed,
                     retained_count=sum(s.source == "retained_baseline" for s in selected.values()))
 
-    def train(self, updates, rollout_steps=256):
-        """每次更新后用固定实例评估，最佳快照包含一致的优化器状态。"""
+    def train(self, updates, rollout_steps=256, *, evaluation_interval=1, on_update=None):
+        """按间隔及最后一次更新评估，回调获取真实轨迹，最佳快照保留一致优化器。"""
         if type(updates) is not int or updates <= 0:
             raise ValueError("更新次数须为正整数")
+        if type(evaluation_interval) is not int or evaluation_interval <= 0:
+            raise ValueError("评估间隔须为正整数")
         logs = []
-        for _ in range(updates):
+        for index in range(updates):
+            started = monotonic()
             rollout = self.collector.collect(rollout_steps, policy_version=self.updater.update_count)
+            sampled = monotonic()
             log = self.updater.update(rollout)
-            evaluation = self.evaluate()
-            log.update(stage=self.stage, validation_score=list(evaluation["score"]),
-                       retained_count=evaluation["retained_count"],
-                       policy_failures=evaluation["policy_failures"],
+            updated = monotonic()
+            should_evaluate = self.updater.update_count % evaluation_interval == 0 or index == updates - 1
+            evaluation = self.evaluate() if should_evaluate else None
+            log.update(stage=self.stage, validation_score=list(evaluation["score"]) if evaluation else None,
+                       retained_count=evaluation["retained_count"] if evaluation else None,
+                       policy_failures=evaluation["policy_failures"] if evaluation else None,
+                       sampling_seconds=sampled - started, optimization_seconds=updated - sampled,
+                       evaluation_seconds=monotonic() - updated, update_seconds=monotonic() - started,
                        completed_episodes=sum(e["status"] == "COMPLETED" for e in rollout.episodes),
                        failed_episodes=sum(e["status"] != "COMPLETED" for e in rollout.episodes))
             self.history.append(log)
             logs.append(log)
-            if self.best_state is None or evaluation["score"] < tuple(self.best_state["score"]):
+            if evaluation is not None and (self.best_state is None or evaluation["score"] < tuple(self.best_state["score"])):
                 self.best_state = dict(model=deepcopy(self.policy.state_dict()),
                                        optimizer=deepcopy(self.updater.optimizer.state_dict()),
                                        update_count=self.updater.update_count, sample_count=self.updater.sample_count,
                                        score=list(evaluation["score"]))
+            # 回调接收本次真实 rollout，日志可持续写出并保留原始回合边界。
+            if on_update is not None:
+                on_update(self, log, rollout, evaluation)
         return logs
 
     def select_best(self):
@@ -232,7 +250,8 @@ class BusinessPPOTrainer:
 
     def save(self, path):
         """保存当前训练状态、固定基准和采样位置，恢复时明确从新回合开始。"""
-        baselines = {key: dict(source=s.source, tasks=[task_to_dict(t) for t in s.tasks])
+        baselines = {key: dict(source=s.source, preparation_seconds=s.preparation_seconds,
+                               tasks=[task_to_dict(t) for t in s.tasks])
                      for key, s in self.baselines.items()}
         metadata = dict(stage=self.stage, training_ids=[i.config.instance_id for i in self.training_instances],
                         validation_ids=[i.config.instance_id for i in self.validation_instances],
@@ -265,7 +284,7 @@ class BusinessPPOTrainer:
             report = validate_schedule(instances[key], tasks)
             if not report.valid:
                 raise ValueError(f"保存基准与当前实例不一致 {key}")
-            baselines[key] = ScheduleSolution(key, tasks, report, data["source"])
+            baselines[key] = ScheduleSolution(key, tasks, report, data["source"], data.get("preparation_seconds", 0.0))
         trainer = cls(training_instances, validation_instances=validation_instances,
                       stage=loaded.metadata["stage"], updater=loaded.updater,
                       reward_configs=loaded.reward_configs, baseline_solutions=baselines,

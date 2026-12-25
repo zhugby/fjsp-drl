@@ -11,7 +11,7 @@ from unittest.mock import patch
 import torch
 
 from b_fjsp import (CandidateConfig, EpisodeConfig, F1Baseline, RewardConfig, load_instance)
-from b_fjsp.encoding import EncoderConfig
+from b_fjsp.encoding import EncoderConfig, FeatureSchema
 from b_fjsp.environment import BusinessSchedulingEnv
 from b_fjsp.learning import (BusinessActorCritic, BusinessPPOTrainer, PPOConfig, PPOUpdater,
                              RolloutCollector, compute_gae)

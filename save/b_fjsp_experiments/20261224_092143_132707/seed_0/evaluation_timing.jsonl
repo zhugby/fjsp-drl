@@ -1,0 +1,4 @@
+{"stage": "stage1", "update": 1, "elapsed_seconds": 1.6933743340196088, "result_rows": 77}
+{"stage": "stage1", "update": 2, "elapsed_seconds": 1.7072017920436338, "result_rows": 77}
+{"stage": "stage2", "update": 1, "elapsed_seconds": 0.6822074169758707, "result_rows": 77}
+{"stage": "stage2", "update": 2, "elapsed_seconds": 0.9419522500829771, "result_rows": 77}

@@ -137,4 +137,7 @@ class PPOUpdater:
         self.update_count += 1
         self.sample_count += len(transitions)
         return dict(update=self.update_count, samples=self.sample_count,
+                    advantage_mean=float(raw.mean()), advantage_std=float(raw.std(unbiased=False)),
+                    target_mean=float(advantages.value_targets.mean()),
+                    target_std=float(advantages.value_targets.std(unbiased=False)),
                     **{key: value / total_weight for key, value in totals.items()})

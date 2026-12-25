@@ -1,6 +1,7 @@
 """轨迹快照、环境采样及 GAE，显式区分 bootstrap 和跨回合递推。"""
 from dataclasses import dataclass, fields, is_dataclass, replace
 import math
+from time import monotonic
 
 import torch
 
@@ -125,7 +126,14 @@ class RolloutCollector:
                     stage=self.reward_configs[self.env.instance.config.instance_id].stage,
                     status=self.info["episode_status"], steps=self.info["decision_step"],
                     cumulative_reward=float(self.info["cumulative_reward"]),
-                    metrics=self.info["final_metrics"])
+                    metrics=self.info["final_metrics"], episode_id=self.episode_id,
+                    elapsed_seconds=monotonic() - self._episode_started,
+                    partial_f1=self.observation.objectives.f1,
+                    f2_contribution=self.observation.objectives.f2_contribution,
+                    f1_limit=self.observation.f1_limit,
+                    remaining_qty_kg=self.info["remaining_qty_kg"],
+                    independent_valid=bool(self.info["validation_report"] and self.info["validation_report"].valid),
+                    **self._episode_stats)
 
     def _start(self, summaries):
         """切换实例并跳过无动作初始化；持续失败时停止而不空转。"""
@@ -136,6 +144,9 @@ class RolloutCollector:
             self.env = BusinessSchedulingEnv(instance, candidate_config=self.candidate_config,
                                              reward_config=self.reward_configs[instance.config.instance_id],
                                              episode_config=self.episode_config)
+            self._episode_started = monotonic()
+            self._episode_stats = dict(objective_reward=0.0, failure_reward=0.0,
+                                       candidate_total=0, feasible_total=0, truncated_budget_steps=0)
             self.observation, self.info = self.env.reset(seed=self.episode_id)
             if self.info["action_available"]:
                 return
@@ -161,6 +172,9 @@ class RolloutCollector:
             encoded = self._encode()
             decision = self.policy.act(encoded)
             before_step = self.observation.decision_step
+            candidate_count = len(self.observation.candidates)
+            feasible_count = sum(self.observation.action_mask)
+            budget_truncated = self.info["candidate_coverage"]["budget_truncated"]
             next_observation, reward, terminated, truncated, info = self.env.step(decision.action_index)
             self.observation, self.info = next_observation, info
             if info["selected_candidate_id"] is None:
@@ -173,6 +187,11 @@ class RolloutCollector:
             if info["decision_step"] != before_step + 1:
                 raise RuntimeError("环境提交步数与采样器不一致")
             empty_steps = 0
+            self._episode_stats["objective_reward"] += float(info["reward_components"].objective_reward)
+            self._episode_stats["failure_reward"] += float(info["reward_components"].failure_reward)
+            self._episode_stats["candidate_total"] += candidate_count
+            self._episode_stats["feasible_total"] += feasible_count
+            self._episode_stats["truncated_budget_steps"] += int(budget_truncated)
             with torch.no_grad():
                 next_value = float(self.policy.value(self._encode().to(self.policy.device))[0]) if info["bootstrap_allowed"] else 0.0
             transitions.append(Transition(

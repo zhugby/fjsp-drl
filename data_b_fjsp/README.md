@@ -502,3 +502,67 @@ PPO 采用裁剪策略损失、价值均方误差及合法动作熵。通用 PPO
 恢复从新回合开始，未完回合和旧轨迹不跨 checkpoint 复用；采样游标和随机状态恢复，因此与不中断训练的逐步轨迹可能不同。恢复时保留原候选、奖励和回合配置，入口的新更新次数和 rollout 步数用于本次追加训练。checkpoint 采用同目录临时文件加原子替换，避免写入中断破坏旧文件。
 
 当前验证在 CPU 上完成。少量 demo 更新用于确认掩码、两阶段奖励、梯度、终止截断、保存恢复及排程验收链路可运行，模型学习收益需后续实验评价。
+
+## 训练日志、学习曲线与规则对照实验
+
+在 PyCharm 中使用项目 `.venv` 解释器，直接运行 `run_b_fjsp_experiment.py`。默认种子为 `(0,)`，两阶段各训练 2 次更新，每次采集 128 个真实提交动作；不会自动展开三种子长训练。运行目录为 `save/b_fjsp_experiments/时间戳/`。顶部的 CONFIG、ENCODER_CONFIG、PPO_CONFIG 可调整预算。已有运行目录拒绝覆盖。
+
+`validate_b_fjsp_experiment.py` 使用临时目录，每阶段只更新一次，核对日志、对照、失败语义和 PNG，再运行全部回归测试。临时验证产物结束后清理，正常实验入口保留产物。
+
+| 产物 | 含义 |
+| --- | --- |
+| seed_0/run_config.json | 种子、数据规范化内容、网络与 PPO 配置、代码版本和 dirty 状态、解释器及 PyTorch 版本 |
+| stage_config.jsonl | 各阶段候选、回合、奖励配置、固定 F1 上限及基准准备时间 |
+| updates.jsonl | 每次真实更新的损失、熵、KL、裁剪比例、裁剪前梯度范数、优势及目标统计、采样和更新耗时 |
+| episodes.jsonl | 已结束训练回合的原因、步数、奖励分解、目标、未排量、候选及可行数 |
+| evaluation_trials.csv | 每条评估轨迹，包括失败轨迹、固定种子、未排量及完整运行时间 |
+| baseline_results.csv | 各阶段固定规则、随机及阶段初始模型的对照 |
+| evaluations.csv | 每个评估点、每实例、每种方法的结果及预算类别 |
+| per_instance_results.csv | 同一逐实例评估表，便于直接筛选对比 |
+| evaluation_timing.jsonl | 持续日志评估的附加耗时和结果行数 |
+| run_status.json | 完成或异常状态及总运行时间 |
+| stage1_initial.pt / stage2_initial.pt | 各阶段开始训练前的模型 |
+| 各阶段 latest.pt 和选中模型 .pt | 继续训练状态及验证选中的模型，沿用原 checkpoint 口径 |
+| curves/ | 从落盘日志重建的 7 张曲线 |
+
+训练回合可能跨 rollout，回合奖励和候选统计会跨更新累计。episodes 中的墙钟耗时也包含中间更新或评估的等待；求解速度比较使用 evaluation_trials 的独立单轨迹计时。Trainer.train 支持 evaluation_interval 和 on_update 回调，默认行为保持每次更新评估；配置间隔时结束前仍强制评估。更新日志的 evaluation_seconds 对应训练器内部验证，额外公平对照耗时在 evaluation_timing 中单独记录。
+
+### 对照方法及预算
+
+| method | 行为 |
+| --- | --- |
+| earliest_release | 当前最早释放规则 |
+| f1_increment | 最小 delta_f1，依次以释放时间和稳定 ID 打破平局 |
+| load_priority | 存在批次时优先最大装载率，再按释放时间和 ID；其余使用最早释放 |
+| random_single | 在当前可行掩码内均匀采样一条轨迹 |
+| random_sample | 同样随机策略运行 K 条，取最佳完整结果 |
+| initial_greedy / initial_sample | 本阶段初始模型的贪心或 K 次采样结果 |
+| ppo_greedy / ppo_sample | 当前实际更新后模型的贪心或 K 次采样结果 |
+| ppo_best_so_far | 截至本评估点策略历史最佳结果，累计其搜索预算与时间 |
+| final_combined | 当前策略 K 次搜索与固定基准字典序选优 |
+
+K 由 search_attempts 控制。single、multi、historical、composite 四种 budget_class 分别表示单轨迹、等 K 搜索、历史搜索与基准组合。单轨迹曲线和等 K 曲线分开绘制。历史及组合结果用作求解流程观察，其预算另行列出。
+
+每实例、每条轨迹用固定 evaluation_seed 推导种子，与训练种子隔离。规则、随机和初始模型在同阶段只运行一次，后续复制固定结果并标记 cached=True。阶段二重新捕获切换后的初始模型，所有方法使用同一个冻结 F1 上限。训练器内部模型选择仍采用固定种子 0 的“一次贪心加 K-1 次采样”，该协议与持续对照的独立单轨迹、K 次采样分别记录到配置中。
+
+每条轨迹都使用相同环境与候选配置，并独立验收。成功完整目标才填写 f1、f2，失败留空，同时保留 episode_status、quantity_complete、independent_valid 和未排量。valid_trials、trials、trajectory_success_rate 统计搜索自身成功率；complete 表示该方法最后是否交付完整结果。组合方法即使采用基准而成功，也不会把策略失败的尝试计为成功。
+
+source 标明实际结果来源。final_combined 的计时包含全部策略尝试、基准准备和最终基准验收；baseline_preparation_seconds 另列。基准来源可包含阶段一的规则准备和策略搜索，其准备成本随 checkpoint 保留。参考 expected.json 中的目标只作展示，不参与奖励、模型选择或上限生成。
+
+vs_initial 使用同预算初始策略作为参照；vs_rule 固定指向 earliest_release，其他规则保留各自独立结果。比较使用精确 Decimal 字典序，失败分为 loss 或 both_failed，F1 为零时仍使用绝对值比较。历史、组合的对比字段是目标参照，运行成本需结合 budget_class 一起解读。
+
+### 曲线阅读
+
+| 文件 | 内容 |
+| --- | --- |
+| learning_curves.png | 单轨迹的阶段一 F1、阶段二 F2 和完整率 |
+| search_curves.png | 等 K 轨迹的对应目标与完整率 |
+| per_instance.png | 每个案例的策略、固定规则及历史、组合结果 |
+| optimizer.png | 策略损失、价值损失、熵、KL、裁剪比例及梯度范数 |
+| rewards.png | 完整训练回合的累计、目标及失败惩罚奖励分解 |
+| failure_reasons.png | 各评估区间已结束训练回合的失败原因比例 |
+| baseline_retention.png | 组合结果采用保留基准的比例 |
+
+横轴按各阶段采样数分别计数。多种子结果先逐种子汇总，再显示中位数和最小最大范围。目标曲线只统计完整且满足阶段目标的结果，失败点不填零，某评估点全部失败时保留空缺。均值覆盖的实例可能变化，需要同时看完整率和逐实例表；F1 改善而 F2 变大时，仍按字典序判断。图内标签采用英文便于跨平台显示。
+
+曲线可通过 `b_fjsp.learning.curves.generate_curves(run_directory)` 从日志重新生成，支持单个 seed 目录或包含多个 seed_* 的运行目录。当前短运行用于验证日志及实验链路，PPO 是否稳定学到有效选择需在后续更充分的固定预算实验中判断。
