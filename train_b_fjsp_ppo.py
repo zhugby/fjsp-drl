@@ -1,5 +1,6 @@
 """在 PyCharm 中直接运行两阶段 PPO；默认参数用于 demo 链路验证。"""
 from pathlib import Path
+from time import perf_counter
 import random
 
 import torch
@@ -51,6 +52,7 @@ def print_logs(logs):
 
 def main():
     """训练或恢复当前阶段，保存验证选中模型并输出最终可行方案来源。"""
+    started = perf_counter()
     random.seed(SEED)
     torch.manual_seed(SEED)
     instances = load_instances(TRAIN_DATA)
@@ -68,12 +70,16 @@ def main():
     if validation is None:
         print("当前使用同一组 demo 进行训练和功能评估。")
     if trainer.stage == "stage1":
+        stage_started = perf_counter()
         print_logs(trainer.train(STAGE1_UPDATES, ROLLOUT_STEPS))
+        print(f"阶段一训练耗时：{perf_counter()-stage_started:.2f} 秒", flush=True)
         trainer.save(Path(OUTPUT_DIR) / "stage1_latest.pt")
         trainer.select_best()
         trainer.save(Path(OUTPUT_DIR) / "stage1.pt")
         trainer = trainer.to_stage2()
+    stage_started = perf_counter()
     print_logs(trainer.train(STAGE2_UPDATES, ROLLOUT_STEPS))
+    print(f"阶段二训练耗时：{perf_counter()-stage_started:.2f} 秒", flush=True)
     trainer.save(Path(OUTPUT_DIR) / "stage2_latest.pt")
     trainer.select_best()
     trainer.save(Path(OUTPUT_DIR) / "stage2.pt")
@@ -81,6 +87,8 @@ def main():
     for key, solution in result["solutions"].items():
         print(f"{key} 来源={solution.source}，F1={solution.key[0]}，F2={solution.key[1]}，独立验收通过")
     print(f"checkpoint 已保存到 {OUTPUT_DIR}")
+    elapsed = perf_counter()-started
+    print(f"本次训练调用总耗时：{elapsed:.2f} 秒（{elapsed/60:.2f} 分钟，含初始化、训练、评估与保存）", flush=True)
 
 
 if __name__ == "__main__":

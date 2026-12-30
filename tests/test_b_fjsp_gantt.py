@@ -231,6 +231,74 @@ class GanttTests(unittest.TestCase):
             self.assertIn("学习曲线和甘特图导出耗时", output)
             self.assertIn("本次训练调用总耗时", output)
 
+    def test_training_duration_prints_before_plot_failure(self):
+        """即使后续绘图失败，训练结束耗时也应已经刷新到控制台。"""
+        import run_b_fjsp_experiment as entry
+        with patch.object(entry, "MODE", "train"), \
+                patch.object(entry, "load_instances", return_value=[self.fixtures[0][0]]), \
+                patch.object(entry, "load_reference_metrics", return_value={}), \
+                patch.object(entry, "run_experiment", return_value=()), \
+                patch.object(entry, "generate_curves", side_effect=RuntimeError("绘图失败")), \
+                patch("builtins.print") as printer:
+            with self.assertRaises(RuntimeError):
+                entry.main()
+        messages = [call for call in printer.call_args_list if "训练算法耗时" in str(call.args[0])]
+        self.assertEqual(len(messages), 1)
+        self.assertTrue(messages[0].kwargs["flush"])
+
+    def test_train_evaluate_uses_each_new_model_after_training(self):
+        """串联模式逐种子使用本次模型，保持训练先于读取测试集，且打印整体耗时。"""
+        import run_b_fjsp_experiment as entry
+        train, test = [self.fixtures[0][0]], [self.fixtures[1][0]]
+        order = []
+
+        def load(path):
+            """记录数据读取顺序，训练阶段不得提前加载 test。"""
+            order.append("test" if path == entry.TEST_PATH else "train")
+            return test if path == entry.TEST_PATH else train
+
+        def training(instances, directory, *args, **kwargs):
+            """模拟两个种子的训练完成，返回本次实际生成的模型目录。"""
+            order.append("trained")
+            return directory/"seed_0", directory/"seed_2"
+
+        answer = dict(greedy_complete=0, instances={"case":{}}, valid_samples=0, total_samples=1, gantt="gantt/index.html")
+        with TemporaryDirectory() as folder, \
+                patch.object(entry, "MODE", "train_evaluate"), \
+                patch.object(entry, "OUTPUT_ROOT", Path(folder)), \
+                patch.object(entry, "load_instances", side_effect=load), \
+                patch.object(entry, "load_reference_metrics", return_value={}), \
+                patch.object(entry, "run_experiment", side_effect=training) as trainer, \
+                patch.object(entry, "generate_curves", return_value=[]), \
+                patch.object(entry, "export_experiment_gantts", return_value=Path(folder)/"gantt"), \
+                patch.object(entry, "evaluate_generalization", return_value=answer) as evaluator, \
+                patch("builtins.print") as printer:
+            entry.main()
+        directory = trainer.call_args.args[1]
+        self.assertEqual(order, ["train", "trained", "test", "test"])
+        self.assertEqual(evaluator.call_count, 2)
+        for call, seed in zip(evaluator.call_args_list, ("seed_0", "seed_2")):
+            self.assertEqual(call.args[0], directory/seed/entry.POST_TRAIN_CHECKPOINT)
+            self.assertEqual(call.args[2], directory/"generalization"/seed)
+            self.assertEqual(call.args[1], test)
+        self.assertTrue(any("本次训练＋泛化总耗时" in str(c.args[0]) for c in printer.call_args_list))
+
+    def test_alternate_training_entry_prints_stage_and_total_duration(self):
+        """底层训练入口也须打印两个阶段和完整调用耗时，防止入口不同而遗漏。"""
+        import train_b_fjsp_ppo as entry
+        first, second = Mock(stage="stage1"), Mock(stage="stage2")
+        first.train.return_value = second.train.return_value = []
+        first.to_stage2.return_value = second
+        second.evaluate.return_value = dict(solutions={})
+        with patch.object(entry, "RESUME_PATH", None), \
+                patch.object(entry, "load_instances", return_value=[self.fixtures[0][0]]), \
+                patch.object(entry, "BusinessPPOTrainer", return_value=first), \
+                patch("builtins.print") as printer:
+            entry.main()
+        output = "\n".join(str(call.args[0]) for call in printer.call_args_list)
+        for label in ("阶段一训练耗时", "阶段二训练耗时", "本次训练调用总耗时"):
+            self.assertIn(label, output)
+
 
 if __name__ == "__main__":
     unittest.main()

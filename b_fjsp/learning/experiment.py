@@ -265,8 +265,12 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
                             stage=current.stage, update=log["update"], elapsed_seconds=monotonic()-tick_started,
                             result_rows=len(rows)))
                 updates = config.stage1_updates if stage == "stage1" else config.stage2_updates
+                training_started = monotonic()
                 trainer.train(updates, config.rollout_steps, evaluation_interval=config.evaluation_interval,
                               on_update=on_update)
+                # 每个阶段结束便打印，直接调用实验函数也能看到训练进度和耗时。
+                stage_seconds = monotonic()-training_started
+                print(f"种子 {seed} {stage} 训练更新耗时：{stage_seconds:.2f} 秒（{updates} 次更新，含评估）", flush=True)
                 trainer.save(folder / f"{stage}_latest.pt")
                 trainer.select_best()
                 trainer.save(folder / f"{stage}.pt")
