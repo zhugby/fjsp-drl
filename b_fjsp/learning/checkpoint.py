@@ -18,6 +18,10 @@ from ..schedule import ScheduledTask, TaskMember, TaskPhase
 from .policy import BusinessActorCritic, PolicyConfig
 from .ppo import PPOConfig, PPOUpdater
 
+# 业务与候选语义单独记录，不与神经网络张量格式版本混用。
+BUSINESS_SEMANTICS = "mix_setup_max_v2"
+CANDIDATE_PROTOCOL = "operators_v1"
+
 
 def instance_signature(instance):
     """保存业务输入的规范化内容，恢复时拒绝同 ID 下悄悄改变规则或产能。"""
@@ -40,6 +44,7 @@ def reward_to_dict(config):
     return dict(stage=config.stage, f2_scale=str(config.f2_scale),
                 f1_tolerance=str(config.f1_tolerance), failure_penalty=str(config.failure_penalty),
                 stage2_failure_floor=config.stage2_failure_floor, f1_target_mask=config.f1_target_mask,
+                stage2_mode=config.stage2_mode, f1_violation_penalty=str(config.f1_violation_penalty),
                 baseline=None if baseline is None else dict(
                     instance_id=baseline.instance_id, rule_version=baseline.rule_version,
                     objective={k: str(v) for k, v in asdict(baseline.objective).items()},
@@ -52,6 +57,8 @@ def reward_from_dict(data):
     # 老文件未声明开关时保持历史语义，避免复现和续训悄悄改变目标。
     data.setdefault("stage2_failure_floor", False)
     data.setdefault("f1_target_mask", False)
+    data.setdefault("stage2_mode", "hard_limit")
+    data.setdefault("f1_violation_penalty", "1")
     baseline = data.pop("baseline")
     if baseline is not None:
         baseline = F1Baseline(baseline["instance_id"], baseline["rule_version"],
@@ -100,7 +107,8 @@ def save_checkpoint(path, updater, *, reward_configs, candidate_config, episode_
     """先写同目录临时文件，再原子替换目标，失败不会损坏旧 checkpoint。"""
     policy = updater.policy
     payload = dict(
-        version=1, schema=policy.schema.to_json(), encoder_config=asdict(policy.encoder_config),
+        version=1, business_semantics=BUSINESS_SEMANTICS, candidate_protocol=CANDIDATE_PROTOCOL,
+        schema=policy.schema.to_json(), encoder_config=asdict(policy.encoder_config),
         policy_config=asdict(policy.policy_config), ppo_config=asdict(updater.config),
         model=policy.state_dict(), optimizer=updater.optimizer.state_dict(),
         update_count=updater.update_count, sample_count=updater.sample_count, stage=updater.stage,
@@ -140,6 +148,9 @@ def load_checkpoint(path, *, device="cpu", restore_rng=True):
         random.setstate(payload["python_rng"])
         if payload["cuda_rng"] is not None and torch.cuda.is_available():
             torch.cuda.set_rng_state_all(payload["cuda_rng"])
+    # 旧文件没有独立保底字段，恢复时保持关闭；新文件则使用实际保存的预算。
+    candidate_data = dict(payload["candidate_config"])
+    candidate_data.setdefault("fallback_max_previews", 0)
     return LoadedCheckpoint(updater, {k: reward_from_dict(v) for k, v in payload["reward_configs"].items()},
-                            CandidateConfig(**payload["candidate_config"]), EpisodeConfig(**payload["episode_config"]),
+                            CandidateConfig(**candidate_data), EpisodeConfig(**payload["episode_config"]),
                             payload["metadata"], payload["baselines"], payload["sampler"], payload["best_state"])

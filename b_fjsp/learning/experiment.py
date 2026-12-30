@@ -12,9 +12,11 @@ from time import monotonic
 import torch
 
 from ..encoding import EncoderConfig
+from ..batch_operators import CandidateDiagnostics
 from .baselines import (FINAL_SELECTION_PROTOCOL, RULE_METHODS, benchmark_trials,
                         compare_results, select_final_schedule, summarize_trials)
-from .checkpoint import instance_signature, reward_to_dict, task_to_dict
+from .checkpoint import (BUSINESS_SEMANTICS, CANDIDATE_PROTOCOL, instance_signature,
+                         reward_to_dict, task_to_dict)
 from .ppo import PPOConfig
 from .run_logging import RunLogger, plain
 from .trainer import BusinessPPOTrainer
@@ -30,6 +32,9 @@ class ExperimentConfig:
     evaluation_interval: int = 1
     search_attempts: int = 4
     evaluation_seed: int = 2026
+    # 新实验按新版方案训练；设为 hard_limit 可做旧奖励口径的对照实验。
+    stage2_mode: str = "soft_terminal"
+    f1_violation_penalty: float = 1.0
 
     def __post_init__(self):
         """拒绝重复种子、布尔参数和无效预算。"""
@@ -42,6 +47,10 @@ class ExperimentConfig:
                 raise ValueError("实验长度及预算须为正整数")
         if type(self.evaluation_seed) is not int:
             raise ValueError("评估种子须为整数")
+        if self.stage2_mode not in ("hard_limit", "soft_terminal"):
+            raise ValueError("阶段二模式无效")
+        from ..rewards import RewardConfig
+        RewardConfig(stage2_mode=self.stage2_mode, f1_violation_penalty=self.f1_violation_penalty)
 
 
 def code_revision():
@@ -122,6 +131,9 @@ class ExperimentEvaluation:
         values = winner.report.recomputed_metrics
         spent = sum(row["elapsed_seconds"] for row, _ in trajectories)
         result = dict(policy_row)
+        diagnostics = CandidateDiagnostics()
+        for row, _ in trajectories:
+            diagnostics.merge(row.get("candidate_diagnostics", {}))
         result.update(method="final_combined", budget_class="composite", complete=True,
                       quantity_complete=True, independent_valid=True, episode_status="COMPLETED",
                       **winner.provenance(), f1=values["f1"], f2=values["f2"],
@@ -136,7 +148,8 @@ class ExperimentEvaluation:
                       feasible_total=sum(r["feasible_total"] for r, _ in trajectories),
                       target_masked_total=sum(r.get("target_masked_total", 0) for r, _ in trajectories),
                       physical_feasible_total=sum(r.get("physical_feasible_total", 0) for r, _ in trajectories),
-                      cumulative_reward=None, objective_reward=None, failure_reward=None,
+                      cumulative_reward=None, objective_reward=None, failure_reward=None, f1_violation_reward=None,
+                      candidate_diagnostics=diagnostics.snapshot(),
                       partial_f1=None, f2_contribution=None, decision_steps=None,
                       postprocess_attempts=selection.postprocess_attempts,
                       postprocess_valid=len(selection.postprocessed),
@@ -213,7 +226,7 @@ class ExperimentEvaluation:
 
 
 def run_experiment(instances, output_dir, config=None, *, encoder_config=None, ppo_config=None,
-                   reference_metrics=None):
+                   reference_metrics=None, candidate_config=None):
     """执行用户配置的短实验，持续记录日志并保存各阶段模型。"""
     config = config or ExperimentConfig()
     encoder_config = encoder_config or EncoderConfig(hidden_dim=32, category_dim=4)
@@ -230,6 +243,7 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
         torch.manual_seed(seed)
         folder = root / f"seed_{seed}"
         manifest = dict(experiment=asdict(config), seed=seed, encoder=asdict(encoder_config),
+                        business_semantics=BUSINESS_SEMANTICS, candidate_protocol=CANDIDATE_PROTOCOL,
                         ppo=asdict(ppo_config), code=code_revision(), python=platform.python_version(),
                         torch=str(torch.__version__), device="cpu", validation_is_training=True,
                         input_signatures={i.config.instance_id: instance_signature(i) for i in instances},
@@ -242,7 +256,8 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
         try:
             initialized = monotonic()
             trainer = BusinessPPOTrainer(instances, encoder_config=encoder_config, ppo_config=ppo_config,
-                                         evaluation_attempts=config.search_attempts)
+                                         evaluation_attempts=config.search_attempts,
+                                         candidate_config=candidate_config)
             for stage in ("stage1", "stage2"):
                 logger.append_json("stage_config.jsonl", dict(
                     stage=stage, setup_seconds=monotonic() - initialized,
@@ -276,7 +291,8 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
                 trainer.save(folder / f"{stage}.pt")
                 if stage == "stage1":
                     initialized = monotonic()
-                    trainer = trainer.to_stage2()
+                    trainer = trainer.to_stage2(stage2_mode=config.stage2_mode,
+                                               f1_violation_penalty=config.f1_violation_penalty)
             logger.write_status("completed", elapsed_seconds=monotonic() - started)
         except Exception as error:
             logger.write_status("failed", error=str(error), elapsed_seconds=monotonic() - started)

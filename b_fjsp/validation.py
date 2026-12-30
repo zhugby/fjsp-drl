@@ -323,7 +323,8 @@ class Validator:
         for i,row in enumerate(self.data["operation_machine_options"]):
             op = ops[row["operation_id"]]
             mid = row["machine_id"]
-            if op["operation_code"] in ("Z0706","Z0557"):
+            # 拌胶已有明确的最长前置合并规则；烧结仍要求输入工艺前置一致。
+            if op["operation_code"] == "Z0557":
                 group = jobs[op["job_id"]]["product_name"] if op["operation_code"] == "Z0706" else None
                 key = (mid, group)
                 previous = setup_groups.setdefault(key, row["intrinsic_setup_min"])

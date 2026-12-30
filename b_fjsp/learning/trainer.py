@@ -64,7 +64,7 @@ class BusinessPPOTrainer:
                  schema=None, encoder_config=None, policy_config=None, ppo_config=None,
                  candidate_config=None, episode_config=None, baseline_solutions=None,
                  f2_scale=10000, failure_penalty=1, evaluation_attempts=4, updater=None,
-                 reward_configs=None):
+                 reward_configs=None, stage2_mode="hard_limit", f1_violation_penalty=1):
         """显式验证集须与训练集 ID 分离；demo 可省略验证集做功能检查。"""
         self.training_instances = tuple(training_instances)
         self.validation_is_training = validation_instances is None
@@ -117,7 +117,8 @@ class BusinessPPOTrainer:
                 baseline = F1Baseline(key, instance.config.rule_version, instance.config.objective,
                                       self.baselines[key].key[0])
             config = RewardConfig(stage=stage, baseline=baseline, f2_scale=f2_scale,
-                                  failure_penalty=failure_penalty) if reward_configs is None else reward_configs[key]
+                                  failure_penalty=failure_penalty, stage2_mode=stage2_mode,
+                                  f1_violation_penalty=f1_violation_penalty) if reward_configs is None else reward_configs[key]
             if config.stage != stage:
                 raise ValueError("恢复的奖励配置与会话阶段不一致")
             # 借助环境构造器核对基准实例、规则及目标参数，尚不开始回合。
@@ -230,7 +231,7 @@ class BusinessPPOTrainer:
         self.updater.sample_count = self.best_state["sample_count"]
         self.collector.restart()
 
-    def to_stage2(self):
+    def to_stage2(self, *, stage2_mode=None, f1_violation_penalty=None):
         """冻结第一层基准，继承表示和 Actor，Critic 与 Adam 从新状态开始。"""
         if self.stage != "stage1":
             raise ValueError("只有阶段一会话可以切换到阶段二")
@@ -246,6 +247,9 @@ class BusinessPPOTrainer:
             stage="stage2", updater=updater, candidate_config=self.candidate_config,
             episode_config=self.episode_config, baseline_solutions=bank,
             f2_scale=sample_reward.f2_scale, failure_penalty=sample_reward.failure_penalty,
+            stage2_mode=sample_reward.stage2_mode if stage2_mode is None else stage2_mode,
+            f1_violation_penalty=(sample_reward.f1_violation_penalty if f1_violation_penalty is None
+                                 else f1_violation_penalty),
             evaluation_attempts=self.evaluation_attempts)
 
     def save(self, path):

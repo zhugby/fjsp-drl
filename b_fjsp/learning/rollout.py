@@ -132,6 +132,7 @@ class RolloutCollector:
                     f2_contribution=self.observation.objectives.f2_contribution,
                     f1_limit=self.observation.f1_limit,
                     remaining_qty_kg=self.info["remaining_qty_kg"],
+                    candidate_diagnostics=self.info["candidate_diagnostics"],
                     independent_valid=bool(self.info["validation_report"] and self.info["validation_report"].valid),
                     **self._episode_stats)
 
@@ -145,7 +146,8 @@ class RolloutCollector:
                                              reward_config=self.reward_configs[instance.config.instance_id],
                                              episode_config=self.episode_config)
             self._episode_started = monotonic()
-            self._episode_stats = dict(objective_reward=0.0, failure_reward=0.0,
+            self._episode_stats = dict(objective_reward=0.0, failure_reward=0.0, f1_violation_reward=0.0,
+                                       stage2_mode=self.env.reward_config.stage2_mode,
                                        candidate_total=0, feasible_total=0, truncated_budget_steps=0,
                                        target_masked_total=0, physical_feasible_total=0,
                                        effective_failure_penalty=str(self.env.reward_config.failure_penalty))
@@ -192,6 +194,7 @@ class RolloutCollector:
             empty_steps = 0
             self._episode_stats["objective_reward"] += float(info["reward_components"].objective_reward)
             self._episode_stats["failure_reward"] += float(info["reward_components"].failure_reward)
+            self._episode_stats["f1_violation_reward"] += float(info["reward_components"].f1_violation_reward)
             self._episode_stats["candidate_total"] += candidate_count
             self._episode_stats["feasible_total"] += feasible_count
             self._episode_stats["target_masked_total"] += target_masked_count

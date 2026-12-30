@@ -1,15 +1,16 @@
 """候选、掩码、预算与覆盖统计，均使用可复现的稳定动作标识。"""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from typing import Optional, Tuple
 
 from .actions import BatchAction, JointAction, RegularAction, SprayAfterWipAction
 from .schedule import DecodeFailure, SchedulePlan
+from .batch_operators import BatchOperatorConfig
 
 
 @dataclass(frozen=True)
 class CandidateConfig:
-    """硬预算限制最终候选量；初始预算不足且全不可行时逐轮扩大至硬上限。"""
+    """普通候选有分层预算；全空时可用独立保底预算恢复搜索覆盖。"""
     max_candidates: int = 128
     initial_candidates: int = 32
     regular_budget: int = 48
@@ -19,10 +20,15 @@ class CandidateConfig:
     batch_seed_limit: int = 8
     subset_threshold: int = 6
     max_expansions: int = 2
+    operators: BatchOperatorConfig = field(default_factory=BatchOperatorConfig)
+    # 保底搜索有独立试排上限，可超过普通候选预算；零值关闭以复现历史行为。
+    fallback_max_previews: int = 512
 
     def __post_init__(self):
         """拒绝布尔预算、负预算和可能造成指数枚举失控的配置。"""
         for name in self.__dataclass_fields__:
+            if name == "operators":
+                continue
             value = getattr(self, name)
             if type(value) is not int:
                 raise ValueError(f"{name} 必须为整数")
@@ -36,6 +42,10 @@ class CandidateConfig:
             raise ValueError("初始候选量不能超过总硬上限")
         if self.subset_threshold > 10:
             raise ValueError("子集枚举阈值最大为 10")
+        if isinstance(self.operators, dict):
+            object.__setattr__(self, "operators", BatchOperatorConfig(**self.operators))
+        if not isinstance(self.operators, BatchOperatorConfig):
+            raise ValueError("operators 必须为 BatchOperatorConfig")
 
 
 @dataclass(frozen=True)
@@ -47,6 +57,7 @@ class Candidate:
     status: str
     plan: Optional[SchedulePlan]
     issue: Optional[DecodeFailure]
+    sources: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -58,6 +69,8 @@ class CandidateBatch:
     status: str
     stats: object
     coverage: object
+    # 时间不参与确定性内容比较，避免相同动作池因机器负载不同而比较失败。
+    timings: object = field(default=None, compare=False)
 
 
 def action_identity(action):

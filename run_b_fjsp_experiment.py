@@ -4,6 +4,7 @@ from pathlib import Path
 from time import perf_counter
 
 from b_fjsp.encoding import EncoderConfig
+from b_fjsp import BatchOperatorConfig, CandidateConfig
 from b_fjsp.gantt import export_experiment_gantts
 from b_fjsp.learning.curves import generate_curves
 from b_fjsp.learning.experiment import ExperimentConfig, load_reference_metrics, run_experiment
@@ -28,9 +29,20 @@ CONFIG = ExperimentConfig(
     rollout_steps=256,
     evaluation_interval=5,
     search_attempts=4,
+    # soft_terminal 按新版终局惩罚训练；hard_limit 复现旧版 F1 硬约束模式。
+    stage2_mode="soft_terminal",
+    f1_violation_penalty=1.0,
 )
 ENCODER_CONFIG = EncoderConfig(hidden_dim=32, category_dim=4)
 PPO_CONFIG = PPOConfig(epochs=1, minibatch_size=32)
+# 这里只注册已有策略。后续 B01—B12 接入后仍通过此配置启停，不新增运行入口。
+CANDIDATE_CONFIG = CandidateConfig(
+    operators=BatchOperatorConfig(
+        enabled=("single", "ready", "weight_desc", "weight_asc", "subset"),
+        per_operator_budget=64,
+    ),
+    fallback_max_previews=512,
+)
 
 
 def run_generalization(checkpoint, directory):
@@ -65,7 +77,8 @@ def main():
     references = load_reference_metrics(instances, INPUT_PATH)
     algorithm_started = perf_counter()
     folders = run_experiment(instances, directory, CONFIG, encoder_config=ENCODER_CONFIG,
-                             ppo_config=PPO_CONFIG, reference_metrics=references)
+                             ppo_config=PPO_CONFIG, reference_metrics=references,
+                             candidate_config=CANDIDATE_CONFIG)
     algorithm_seconds = perf_counter() - algorithm_started
     # 训练完成即刻刷新控制台，不等待图表导出成功后才展示耗时。
     print(f"训练算法耗时：{algorithm_seconds:.2f} 秒（{algorithm_seconds/60:.2f} 分钟，含训练、评估、选优及保存）", flush=True)

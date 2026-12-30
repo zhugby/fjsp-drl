@@ -158,13 +158,14 @@ class ScheduleValidator:
         if len(options) != len(task.members):
             return
         setups = {o.intrinsic_setup_min for _, o in options}
-        if len(setups) != 1:
+        # 独立从输入重新计算拌胶最长前置，不依赖解码器的聚合结果。
+        if code != "Z0706" and len(setups) != 1:
             self.issue("AMBIGUOUS_BATCH_SETUP", "批内固有前置无法唯一确定", task)
             return
         production = max(o.fixed_processing_min if o.processing_mode == "fixed" else
                          (m.qty_kg * 60 / o.rate_kg_per_hour).to_integral_value(rounding=ROUND_CEILING)
                          for m, o in options)
-        work = dict(pretreatment=pretreatment, setup=next(iter(setups)), production=production,
+        work = dict(pretreatment=pretreatment, setup=max(setups), production=production,
                     detection=instance.config.rules.ball_detection_min)
         if code == "Z0706":
             rules = instance.config.rules

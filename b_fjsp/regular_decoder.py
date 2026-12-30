@@ -59,7 +59,9 @@ def build_task(instance, data, machine, start, allocations, *, prep=ZERO, transp
     if not cal.is_open(start):
         raise DecodeFailure("invalid_start", "占机开始必须位于工作窗口")
     setups = {option(instance, op, machine).intrinsic_setup_min for op, _ in allocations}
-    if len(setups) != 1:
+    code = instance.operations_by_id[allocations[0][0]].operation_code
+    # 新版拌胶允许不同固有前置合批，统一执行最长前置；烧结仍沿用原工艺口径。
+    if code != "Z0706" and len(setups) != 1:
         raise DecodeFailure("ambiguous_batch_setup", "批内固有前置不一致")
     # 各阶段顺次占用同一设备；自然时间跨度可以包含停班间隙。
     phases = []
@@ -73,7 +75,7 @@ def build_task(instance, data, machine, start, allocations, *, prep=ZERO, transp
         current = end
 
     add("pretreatment", prep)
-    add("setup", setups.pop())
+    add("setup", max(setups))
     add("production", max(duration(instance, op, machine, units) for op, units in allocations))
     code = instance.operations_by_id[allocations[0][0]].operation_code
     if code == "Z0548":

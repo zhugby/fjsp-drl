@@ -99,6 +99,11 @@ class ExperimentTests(unittest.TestCase):
 
     def test_seed_reproducibility_and_rng_isolation(self):
         """逐实例、逐轨迹种子固定，随机策略不改变训练随机流。"""
+        def without_timings(value):
+            """新增诊断包含真实耗时；复现性比较保留所有非耗时字段。"""
+            if isinstance(value, dict):
+                return {k: without_timings(v) for k, v in value.items() if not k.endswith("_seconds")}
+            return value
         instance = self.instances[0]
         rng = torch.get_rng_state().clone()
         first = benchmark_trials(instance, RewardConfig(), CandidateConfig(), EpisodeConfig(),
@@ -108,7 +113,7 @@ class ExperimentTests(unittest.TestCase):
         for a, b in zip(first, second):
             for key in a:
                 if key != "elapsed_seconds":
-                    self.assertEqual(a[key], b[key])
+                    self.assertEqual(without_timings(a[key]), without_timings(b[key]))
         self.assertTrue(torch.equal(rng, torch.get_rng_state()))
         self.assertNotEqual(evaluation_seed(7, "A", 0), evaluation_seed(7, "A", 1))
 

@@ -7,6 +7,7 @@ from time import monotonic
 import torch
 
 from ..actions import BatchAction
+from ..batch_operators import CandidateDiagnostics
 from ..encoding import build_encoding_input, build_graph_template
 from ..environment import BusinessSchedulingEnv
 from ..schedule_validator import validate_schedule
@@ -176,7 +177,7 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
                                  candidate_config=candidate_config, episode_config=episode_config)
     observation, info = env.reset(seed=seed)
     template = build_graph_template(instance, policy.schema) if policy else None
-    objective_reward = failure_reward = 0.0
+    objective_reward = failure_reward = f1_violation_reward = 0.0
     candidate_total = feasible_total = 0
     target_masked_total = physical_feasible_total = 0
     rng = random.Random(seed)
@@ -197,6 +198,7 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
             physical_feasible_total += counts[1] + target_masked
             objective_reward += float(info["reward_components"].objective_reward)
             failure_reward += float(info["reward_components"].failure_reward)
+            f1_violation_reward += float(info["reward_components"].f1_violation_reward)
     report = env.validate_current_schedule()
     if on_schedule is not None:
         # 可视化导出直接接收本次实际执行的任务，避免用指标反推时间线。
@@ -215,10 +217,12 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
         elapsed_seconds=monotonic() - started, baseline_preparation_seconds=0,
         decision_steps=info["decision_step"], candidate_total=candidate_total, feasible_total=feasible_total,
         objective_reward=objective_reward, failure_reward=failure_reward,
+        f1_violation_reward=f1_violation_reward, stage2_mode=reward_config.stage2_mode,
         cumulative_reward=info["cumulative_reward"], remaining_qty_kg=info["remaining_qty_kg"],
         partial_f1=info["objectives"].f1, f2_contribution=info["objectives"].f2_contribution,
         target_masked_total=target_masked_total, physical_feasible_total=physical_feasible_total,
         effective_failure_penalty=info["effective_failure_penalty"],
+        candidate_diagnostics=info["candidate_diagnostics"],
         cached=False, trial_seed=seed)
     return result
 
@@ -259,6 +263,9 @@ def summarize_trials(rows, *, method=None):
     valid = [row for row in rows if row["complete"]]
     selected = min(valid, key=lambda row: (row["f1"], row["f2"])) if valid else rows[-1]
     result = dict(selected)
+    diagnostics = CandidateDiagnostics()
+    for row in rows:
+        diagnostics.merge(row.get("candidate_diagnostics", {}))
     result.update(method=method or selected["method"], trials=len(rows), valid_trials=len(valid),
                   trajectory_success_rate=len(valid) / len(rows), trajectory_budget=len(rows),
                   elapsed_seconds=sum(r["elapsed_seconds"] for r in rows),
@@ -266,6 +273,7 @@ def summarize_trials(rows, *, method=None):
                   feasible_total=sum(r["feasible_total"] for r in rows), trial=None, trial_seed=None,
                   target_masked_total=sum(r.get("target_masked_total", 0) for r in rows),
                   physical_feasible_total=sum(r.get("physical_feasible_total", 0) for r in rows),
+                  candidate_diagnostics=diagnostics.snapshot(),
                   budget_class="single" if len(rows) == 1 else "multi")
     if not valid:
         result.update(episode_status="NO_COMPLETE_SOLUTION", f1=None, f2=None)

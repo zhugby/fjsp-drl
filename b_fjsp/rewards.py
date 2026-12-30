@@ -21,7 +21,7 @@ class F1Baseline:
 
 @dataclass(frozen=True)
 class RewardConfig:
-    """stage1 优化 F1，stage2 在基准约束下优化固定缩放的 F2 增量。"""
+    """stage1 优化 F1；stage2 支持 F1 硬上限和终局软惩罚两种明确口径。"""
     stage: str = "stage1"
     baseline: Optional[F1Baseline] = None
     f2_scale: Decimal = Decimal(1)
@@ -30,14 +30,19 @@ class RewardConfig:
     # 新会话默认修复失败回报排序；旧 checkpoint 恢复时显式使用旧开关。
     stage2_failure_floor: bool = True
     f1_target_mask: bool = True
+    # hard_limit 保留历史约束 MDP；soft_terminal 仅在完整终局惩罚 F1 超额。
+    stage2_mode: str = "hard_limit"
+    f1_violation_penalty: Decimal = Decimal(1)
 
     def __post_init__(self):
         """拒绝无效阶段和非有限奖励参数；基准身份由环境结合实例检查。"""
         if self.stage not in ("stage1", "stage2"):
             raise ValueError("训练阶段只能为 stage1 或 stage2")
+        if self.stage2_mode not in ("hard_limit", "soft_terminal"):
+            raise ValueError("stage2_mode 只能为 hard_limit 或 soft_terminal")
         if type(self.stage2_failure_floor) is not bool or type(self.f1_target_mask) is not bool:
             raise ValueError("阶段二奖励修正与目标掩码开关须为布尔值")
-        for name in ("f2_scale", "f1_tolerance", "failure_penalty"):
+        for name in ("f2_scale", "f1_tolerance", "failure_penalty", "f1_violation_penalty"):
             value = getattr(self, name)
             if isinstance(value, bool):
                 raise ValueError(f"{name} 必须为有限数值")
@@ -50,6 +55,11 @@ class RewardConfig:
             object.__setattr__(self, name, value)
         if not self.f2_scale:
             raise ValueError("f2_scale 必须大于零")
+        if self.stage2_mode == "soft_terminal":
+            if not self.f1_violation_penalty:
+                raise ValueError("软惩罚模式的 F1 惩罚系数必须大于零")
+            # 将有效开关直接写回配置，日志与 checkpoint 不会错误声称启用了目标掩码。
+            object.__setattr__(self, "f1_target_mask", False)
         if self.stage == "stage2":
             if not isinstance(self.baseline, F1Baseline):
                 raise ValueError("阶段二须提供带实例身份的 F1Baseline")
@@ -70,7 +80,19 @@ def resolve_reward_config(instance, config):
     if config.stage != "stage2" or not config.stage2_failure_floor:
         return config
     # 完整成功回报至少为 -bound；失败目标贡献非负，再扣 bound+1 即严格更差。
-    penalty = max(config.failure_penalty, stage2_cost_bound(instance, config) + Decimal(1))
+    bound = stage2_cost_bound(instance, config)
+    if config.stage2_mode == "soft_terminal":
+        # F1 基准非负；换型/洗塔不超过待排喷雾数，间隔上界还包含负值历史锚点。
+        count = sum(instance.operations_by_id[op].operation_code == "Z0549"
+                    for op in instance.pending_operation_ids)
+        rules, weights = instance.config.rules, instance.config.objective
+        historical_start = min((row.last_wash_end_min for row in instance.machine_initial_states_by_id.values()
+                                if row.last_wash_end_min is not None), default=ZERO)
+        interval_bound = instance.config.horizon_min - min(ZERO, historical_start)
+        f1_bound = (weights.alpha * count * max(rules.spray_wash_min, rules.spray_change_min)
+                    / weights.k1 + weights.beta * interval_bound / weights.k2)
+        bound += config.f1_violation_penalty * max(ZERO, f1_bound - config.baseline.f1_limit)
+    penalty = max(config.failure_penalty, bound + Decimal(1))
     return replace(config, failure_penalty=penalty)
 
 
@@ -93,6 +115,8 @@ class RewardBreakdown:
     objective_reward: Decimal
     failure_reward: Decimal
     total: Decimal
+    # 独立列示终局超额惩罚，便于判断 F2 改善是否以 F1 退化为代价。
+    f1_violation_reward: Decimal = ZERO
 
 
 def objective_values(instance, data):
@@ -139,4 +163,8 @@ def calculate_reward(config, before, after, status):
     delta_f2 = after.f2_contribution - before.f2_contribution
     objective = -delta_f1 if config.stage == "stage1" else -delta_f2 / config.f2_scale
     failure = -config.failure_penalty if status in FAILURE_STATUSES else ZERO
-    return RewardBreakdown(delta_f1, delta_f2, objective, failure, objective + failure)
+    violation = ZERO
+    if config.stage == "stage2" and config.stage2_mode == "soft_terminal" and status == "COMPLETED":
+        violation = -config.f1_violation_penalty * max(ZERO, after.f1 - config.baseline.f1_limit)
+    return RewardBreakdown(delta_f1, delta_f2, objective, failure,
+                           objective + failure + violation, violation)

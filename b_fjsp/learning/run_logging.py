@@ -17,7 +17,7 @@ EVALUATION_COLUMNS = (
     "cumulative_reward", "remaining_qty_kg", "cached", "trial", "trial_seed",
     "vs_initial", "vs_rule", "reference_f1", "reference_f2",
     "partial_f1", "f2_contribution", "target_masked_total", "physical_feasible_total",
-    "effective_failure_penalty",
+    "effective_failure_penalty", "f1_violation_reward", "stage2_mode", "candidate_diagnostics",
     "parent_source", "selected_candidate_id", "selected_trial", "selected_trial_seed",
     "selection_protocol", "postprocess_attempts", "postprocess_valid", "postprocess_seconds",
     "selection_candidates", "selection_seconds", "input_trajectory_budget",
@@ -66,6 +66,8 @@ class RunLogger:
         data = plain(row)
         if "remaining_qty_kg" in data:
             data["remaining_qty_kg"] = json.dumps(data["remaining_qty_kg"], ensure_ascii=False)
+        if "candidate_diagnostics" in data:
+            data["candidate_diagnostics"] = json.dumps(data["candidate_diagnostics"], ensure_ascii=False)
         extra = set(data) - set(EVALUATION_COLUMNS)
         if extra:
             raise ValueError(f"评估字段未声明 {extra}")

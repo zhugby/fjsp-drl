@@ -45,6 +45,7 @@ class CandidateObservation:
     delta_f1: Optional[Decimal]
     delta_f2: Optional[Decimal]
     failure_code: Optional[str]
+    sources: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -98,7 +99,7 @@ def build_observation(instance, state, batch, values, decision_step, reward_conf
             candidate.plan.tasks if candidate.plan else (),
             projected.f1 - values.f1 if projected else None,
             projected.f2_contribution - values.f2_contribution if projected else None,
-            candidate.issue.code if candidate.issue else None))
+            candidate.issue.code if candidate.issue else None, candidate.sources))
     return SchedulingObservation(
         instance.config.instance_id, state.version, decision_step, reward_config.stage,
         reward_config.baseline.f1_limit if reward_config.baseline else None,

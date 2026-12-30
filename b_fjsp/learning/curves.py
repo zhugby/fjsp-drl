@@ -158,8 +158,9 @@ def generate_curves(directory):
     rewards = Figure(figsize=(14, 5), layout="constrained")
     axes = rewards.subplots(1, 2)
     for axis, stage in zip(axes, ("stage1", "stage2")):
-        for field in ("cumulative_reward", "objective_reward", "failure_reward"):
-            complete = [row for row in episodes if row["status"] == "COMPLETED"]
+        for field in ("cumulative_reward", "objective_reward", "failure_reward", "f1_violation_reward"):
+            # 老日志没有软惩罚分项，保持兼容，不凭空补零。
+            complete = [row for row in episodes if row["status"] == "COMPLETED" and field in row]
             draw_series(axis, logged_series(complete, stage, field, "logged_at_samples"), field)
         axis.set(title=f"{stage} complete-episode rewards", xlabel="Logged sampled transitions")
         axis.grid(alpha=.2)

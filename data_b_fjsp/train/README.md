@@ -130,7 +130,7 @@ transport_min = mixing_transport_base_min
 | post_process_min | number | 设备释放后的不占机后置时长 |
 | post_process_clock | string | 后置时间口径，当前全部为 elapsed |
 
-两种生产时长字段按模式填写。rate 模式为 `ceil(qty_kg × 60 / rate_kg_per_hour)`。固定单批时长适用于本次分配量，拆小批次仍采用该固定时长。批次生产取各成员本次分配量对应生产时长的最大值，当前合批成员在同一设备上的固有前置时长一致。
+两种生产时长字段按模式填写。rate 模式为 `ceil(qty_kg × 60 / rate_kg_per_hour)`。固定单批时长适用于本次分配量，拆小批次仍采用该固定时长。批次生产取各成员本次分配量对应生产时长的最大值，拌胶固有前置取成员最大值，烧结仍要求同设备合批成员前置一致。现有 demo 的前置恰好相同。
 
 球磨产能字段填写基础时长，解码时另加 1440 分钟检测。喷雾序列前处理和拌胶转运也由规则另行计算。以 `01_regular` 为例，P2 对 J01 的 200 kg 以 300 kg/h 加工，生产时长为 40 分钟。
 
@@ -352,7 +352,7 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |
-| max_candidates | 128 | 单次调用实际试排及返回候选的总硬上限 |
+| max_candidates | 128 | 普通搜索试排和返回候选上限，独立保底可另行扩展 |
 | initial_candidates | 32 | 初始试排数量，找到可行候选后返回 |
 | regular_budget | 48 | 常规候选硬上限 |
 | joint_budget | 48 | 联排及在制球磨后喷雾候选硬上限 |
@@ -360,7 +360,9 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 | per_machine_batch_budget | 16 | 每台设备保留的批处理候选上限 |
 | batch_seed_limit | 8 | 每兼容组参与构造的种子工序上限 |
 | subset_threshold | 6 | 兼容组不超过此成员数时补充子集方案，0 表示关闭，最大为 10 |
-| max_expansions | 2 | 全掩码失败时允许将试排范围翻倍的次数，受总硬上限约束 |
+| max_expansions | 2 | 普通搜索翻倍次数；为 0 时也关闭独立保底 |
+| fallback_max_previews | 512 | 普通候选全空后的额外保底试排上限，为 0 时关闭 |
+| operators | BatchOperatorConfig | 已有策略开关及每兼容组每算子配额，见根目录 README |
 
 常规候选按工序轮转设备，联排按工单轮转设备组合，批次按设备和兼容组轮转。批次先保留单成员，再从不同种子按就绪、剩余量升降序填充容量；小组另补子集方案。所有时间及可行性判断仍来自解码器。
 
@@ -386,7 +388,7 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 | f1_tolerance | 0 | 阶段二 F1 上限的非负容差 |
 | failure_penalty | 1 | 搜索失败、目标超限或最终验收失败的额外非负惩罚 |
 
-阶段二基准可由同一实例的阶段一可行结果建立，运行入口展示了用法。阶段二在观察中提供 F1 上限、容差和 F2 缩放，便于后续策略感知约束。每步 reward 为 Decimal，info 中同时提供 delta_f1、delta_f2、reward_components 和 cumulative_reward。阶段一正常完整回合的奖励和等于负最终 F1，阶段二正常完整回合的奖励和等于负最终 F2 除以 f2_scale。发生失败时奖励另减配置的惩罚。初始化即失败时没有提交或转移，累计奖励为零。
+阶段二基准可由同一实例的阶段一可行结果建立，运行入口展示了用法。阶段二在观察中提供 F1 上限、容差和 F2 缩放，便于后续策略感知约束。每步 reward 为 Decimal，info 中同时提供 delta_f1、delta_f2、reward_components 和 cumulative_reward。阶段一正常完整回合的奖励和等于负最终 F1，阶段二硬模式正常完整回合的奖励和等于负最终 F2 除以 f2_scale；软模式还扣除终局 F1 超额惩罚。发生失败时奖励另减配置的惩罚。初始化即失败时没有提交或转移，累计奖励为零。
 
 `EpisodeConfig.max_steps` 默认取初始剩余整数刻度总和作为有限上界，可指定非负整数。`time_limit_seconds` 默认 None，可设置非负自然秒数。时间预算包含 reset、候选生成和调用方选择动作的时间，在操作边界检查。正在运行的候选生成及原子提交会先执行完毕。阶段二超限会截断当前轨迹，外层求解流程可另行保留已有可行基准方案。
 
@@ -397,7 +399,7 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 | STEP_LIMIT | 到达决策步数上限，truncated=True |
 | TIME_LIMIT | 到达自然时间预算，truncated=True |
 | NO_CANDIDATE_FOUND | 受限候选搜索未找到后续动作，truncated=True |
-| OBJECTIVE_LIMIT_EXCEEDED | 阶段二 F1 超出上限加容差，truncated=True |
+| OBJECTIVE_LIMIT_EXCEEDED | 仅硬模式：阶段二 F1 超出上限加容差，truncated=True |
 | VALIDATION_FAILED | 最终约束、历史完整性或目标重算校验失败，truncated=True |
 
 info 返回 action_available、结束标志、剩余量、当前目标、候选统计和覆盖信息；完成后返回独立校验报告及最终指标。运行中以及保留有效后继观察的步数、时间截断允许 bootstrap，正常完成、候选耗尽、目标超限和验收失败关闭 bootstrap。预算截断时掩码可以保留为真用于价值估计，但 action_available=False，继续 step 会要求先 reset。初始化已结束时也应先检查 info 的标志。
@@ -480,7 +482,7 @@ actions = action_encoder(graph, inputs.candidates)
 
 ### 奖励、GAE 和更新边界
 
-阶段一直接使用环境的负 F1 增量。阶段二固定每实例 F1Baseline，超限轨迹按环境惩罚并结束；奖励为末道已排份额的负 F2 增量除以固定 f2_scale。阶段切换继承 HGNN、候选编码和 Actor，Critic 及 Adam 重新初始化，采样器从新回合开始。阶段二训练期间不收紧或替换基准上限。
+阶段一直接使用环境的负 F1 增量。阶段二固定每实例 F1Baseline。`hard_limit` 模式使用目标掩码和超限提前结束；统一入口默认 `soft_terminal`，保留超基准轨迹，仅在完整终局扣除 F1 超额惩罚。两种模式都使用末道已排份额的负 F2 增量除以固定 f2_scale。阶段切换继承 HGNN、候选编码和 Actor，Critic 及 Adam 重新初始化，采样器从新回合开始。阶段二训练期间不收紧或替换基准上限。
 
 | 后继状态 | 价值补偿 | GAE 向下一回合传播 |
 | --- | --- | --- |
@@ -619,7 +621,7 @@ vs_initial 使用同预算初始策略作为参照；vs_rule 固定指向 earlie
 | --- | --- |
 | stage2_failure_floor=True | 环境和训练器按实例提高有效失败惩罚 |
 | 有效 failure_penalty | `max(配置惩罚, 工单数 × horizon_min / f2_scale + 1)`；案例 07、scale=10000 时为 19 |
-| f1_target_mask=True | 解码可行且投影 `F1 ≤ 上限+容差` 时才允许策略选择 |
+| f1_target_mask=True | 仅硬模式生效：解码可行且投影 `F1 ≤ 上限+容差` 时才允许策略选择 |
 | F1_TARGET_MASKED | 候选保留任务和目标投影，但因超过目标预算而被屏蔽 |
 | F1_TARGET_EXHAUSTED | 扩展预算内物理解码可行候选均未通过 F1 目标过滤，作为失败关闭 bootstrap |
 

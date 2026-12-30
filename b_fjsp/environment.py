@@ -8,6 +8,7 @@ from time import monotonic
 from typing import Optional
 
 from .candidate_generator import generate_candidates
+from .batch_operators import CandidateDiagnostics
 from .candidates import CandidateConfig
 from .observations import build_observation
 from .rewards import (RewardConfig, RewardBreakdown, calculate_reward, objective_values,
@@ -100,7 +101,7 @@ class BusinessSchedulingEnv:
                 self._status = "VALIDATION_FAILED"
                 self._batch = None
                 return
-        if self.reward_config.stage == "stage2":
+        if self.reward_config.stage == "stage2" and self.reward_config.stage2_mode == "hard_limit":
             cap = self.reward_config.baseline.f1_limit + self.reward_config.f1_tolerance
             if self._values.f1 > cap:
                 self._status = "OBJECTIVE_LIMIT_EXCEEDED"
@@ -122,11 +123,14 @@ class BusinessSchedulingEnv:
             self._status = "RUNNING"
 
     def _generate_batch(self):
-        """目标过滤全空时扩大候选覆盖，仍严格遵守总量与扩展次数预算。"""
+        """按奖励模式生成候选，普通扩展和独立保底预算分别记录。"""
         if self.reward_config.stage == "stage2" and self.reward_config.f1_target_mask:
-            return generate_candidates(self.instance, self._state, self.candidate_config,
-                                       reward_config=self.reward_config, values=self._values)
-        return generate_candidates(self.instance, self._state, self.candidate_config)
+            batch = generate_candidates(self.instance, self._state, self.candidate_config,
+                                        reward_config=self.reward_config, values=self._values)
+        else:
+            batch = generate_candidates(self.instance, self._state, self.candidate_config)
+        self._candidate_diagnostics.record_batch(batch)
+        return batch
 
     def _refresh_observation(self):
         """把当前版本转换成冻结观察，候选计划留在环境内部。"""
@@ -149,6 +153,9 @@ class BusinessSchedulingEnv:
             candidate_stats=self._batch.stats if self._batch else None,
             candidate_coverage=self._batch.coverage if self._batch else None,
             effective_failure_penalty=self.reward_config.failure_penalty,
+            stage2_mode=self.reward_config.stage2_mode,
+            candidate_timings=self._batch.timings if self._batch else None,
+            candidate_diagnostics=self._candidate_diagnostics.snapshot(),
             remaining_qty_kg={op: units * self.instance.config.weight_step_kg
                               for op, units in data["remaining"].items() if units},
             bootstrap_allowed=bootstrap, terminated=self._status == "COMPLETED",
@@ -172,6 +179,7 @@ class BusinessSchedulingEnv:
             self._batch = None
             self._values = objective_values(self.instance, self._state.snapshot())
             self._cumulative_reward = ZERO
+            self._candidate_diagnostics = CandidateDiagnostics()
             self._update_status()
             self._refresh_observation()
             empty = RewardBreakdown(ZERO, ZERO, ZERO, ZERO, ZERO)
@@ -196,6 +204,7 @@ class BusinessSchedulingEnv:
             candidate = self._batch.candidates[action_index]
             before = self._values
             receipt = commit(self.instance, self._state, candidate.plan)
+            self._candidate_diagnostics.record_selected(candidate)
             self._decision_step += 1
             self._values = objective_values(self.instance, self._state.snapshot())
             self._update_status()
