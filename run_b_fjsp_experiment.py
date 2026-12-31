@@ -11,18 +11,26 @@ from b_fjsp.learning.experiment import ExperimentConfig, load_reference_metrics,
 from b_fjsp.learning.ppo import PPOConfig
 from b_fjsp.learning.generalization import evaluate_generalization
 from b_fjsp.learning.inference_comparison import compare_inference_masks
+from b_fjsp.learning.reward_experiment import RewardExperimentConfig, run_reward_experiment
 from train_b_fjsp_ppo import load_instances
 
 PROJECT_DIR = Path(__file__).resolve().parent
 INPUT_PATH = PROJECT_DIR / "data_b_fjsp" / "train"
 TEST_PATH = PROJECT_DIR / "data_b_fjsp" / "test"
 OUTPUT_ROOT = PROJECT_DIR / "save" / "b_fjsp_experiments"
-# compare_inference 只比较现有模型，不启动训练；其他三种模式继续可用。
-MODE = "compare_inference"
+# compare_rewards 仅做四组阶段二单种子小对照；不执行两阶段正式训练或 test 评估。
+MODE = "compare_rewards"
 POST_TRAIN_CHECKPOINT = "stage2_latest.pt"
 EVALUATION_CHECKPOINT = OUTPUT_ROOT / "20261225_142114_764900/seed_0/stage2_latest.pt"
 EVALUATION_OUTPUT_ROOT = PROJECT_DIR / "save" / "b_fjsp_generalization"
 INFERENCE_COMPARISON_ROOT = PROJECT_DIR / "save" / "b_fjsp_inference_comparisons"
+REWARD_EXPERIMENT_ROOT = PROJECT_DIR / "save" / "b_fjsp_reward_experiments"
+REWARD_INITIAL_CHECKPOINT = OUTPUT_ROOT / "20261230_174116_519504/seed_0/stage2_initial.pt"
+# 只改变 η；网络、优化器初始状态、固定基准、候选预算与采样种子均共享。
+REWARD_CONFIG = RewardExperimentConfig(
+    etas=(1, 10, 30, 100), f2_scale=10000, updates=10, rollout_steps=256,
+    evaluation_interval=5, search_attempts=4, seed=0, evaluation_seed=2026,
+)
 # 同一候选配置、固定规则基准和随机种子，分别对照两个模型的掩码开/关。
 INFERENCE_CHECKPOINTS = {
     "old": OUTPUT_ROOT / "20261225_145200_587860/seed_0/stage2_latest.pt",
@@ -78,6 +86,14 @@ def run_generalization(checkpoint, directory):
 def main():
     """按模式运行训练、泛化、串联或冻结对照，所有结果写入独立输出目录。"""
     started = perf_counter()
+    if MODE == "compare_rewards":
+        directory = REWARD_EXPERIMENT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        result = run_reward_experiment(REWARD_INITIAL_CHECKPOINT, load_instances(INPUT_PATH), directory,
+                                       REWARD_CONFIG, candidate_config=CANDIDATE_CONFIG)
+        print(f"阶段二奖励对照完成，仅使用训练 demo。报告 {result['report']}")
+        print(f"甘特图入口 {result['gantt']}")
+        print(f"本次奖励对照总耗时：{perf_counter()-started:.2f} 秒", flush=True)
+        return
     if MODE == "compare_inference":
         directory = INFERENCE_COMPARISON_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         result = compare_inference_masks(INFERENCE_CHECKPOINTS,
@@ -93,7 +109,7 @@ def main():
         run_generalization(EVALUATION_CHECKPOINT, directory)
         return
     if MODE not in ("train", "train_evaluate"):
-        raise ValueError("MODE 只能是 train、evaluate、train_evaluate 或 compare_inference")
+        raise ValueError("MODE 只能是 train、evaluate、train_evaluate、compare_inference 或 compare_rewards")
     instances = load_instances(INPUT_PATH)
     directory = OUTPUT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     references = load_reference_metrics(instances, INPUT_PATH)

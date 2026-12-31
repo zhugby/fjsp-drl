@@ -4,7 +4,7 @@
 
 ## 日常使用
 
-在 PyCharm 中选择项目现有 Python 环境，直接运行根目录的 `run_b_fjsp_experiment.py`。文件顶部 `MODE="train"` 执行训练，`MODE="evaluate"` 只评估新实例。当前入口默认 `compare_inference`，只运行已有新旧模型的推理保护对照，不启动训练。训练参数仍为种子 0、两个阶段各 50 次更新、每次 256 步、每 5 次评估一次。
+在 PyCharm 中选择项目现有 Python 环境，直接运行根目录的 `run_b_fjsp_experiment.py`。文件顶部 `MODE="train"` 执行训练，`MODE="evaluate"` 只评估新实例。当前入口默认 `compare_rewards`，只用现有 7 个训练 demo 做四组 η 的阶段二小对照；不会启动两阶段或多种子正式训练。训练参数仍为种子 0、两个阶段各 50 次更新、每次 256 步、每 5 次评估一次。
 
 训练模式只读取 `data_b_fjsp/train/`，自动完成两阶段训练、规则和模型对照、最终排程选优、模型保存、学习曲线与甘特图导出。开发验证脚本无需在每次训练前手动运行。
 
@@ -42,6 +42,26 @@
 - `gantt/index.html`：所有分支甘特图的总导航；控制台同时输出本次调用耗时。
 
 有掩码不保证每条轨迹都能完成：局部动作满足 F1 预算，后续仍可能搜索失败。无掩码则可能完整但超 F1。因此先比较满足 F1 的模型轨迹和最终字典序目标，不能只比较物理完整数。
+
+## 阶段二 η 第一轮奖励对照
+
+在现有 `run_b_fjsp_experiment.py` 中设置 `MODE="compare_rewards"`。`REWARD_CONFIG` 默认 η 为 1、10、30、100，固定 K3=10000，种子0，每组10次更新、每次256步，在更新0、5、10分别评估。每次评估都包含无掩码诊断 `diagnostic` 和有掩码交付 `delivery`，每条路径均为一次贪心与四次采样，最终交付统一独立验收和选优。
+
+`REWARD_INITIAL_CHECKPOINT` 必须指向未做阶段二更新的 `stage2_initial.pt`。程序检查更新/采样计数为0、优化器为空、实例签名一致，使用该文件中的固定基准任务，不重新构造或收紧基准。每组重新载入同一网络和优化器状态，重新设置相同采样种子；训练保持软奖励且不启用推理覆盖。K3 同时进入观察，因此本轮强制等于初始模型的10000，不做缩放实验。
+
+每实例的共同失败惩罚取四组所需下界的最大值，在四组间保持相同，并写入日志。η=1 会重新训练作为受控对照，不能直接套用历史失败惩罚较小的 η=1 结果。比较主结果取第10次更新，不恢复中途最好 checkpoint；完整奖励随 η 改变，不用于跨组排名。
+
+结果写入 `save/b_fjsp_reward_experiments/<时间戳>/`：
+
+- `run_config.json`、`fixed_baselines.json`：实验参数、精确固定基准与共同失败惩罚。
+- `eta_*/updates.jsonl`、`episodes.jsonl`：真实训练诊断、η、K3、超额量和奖励分项。
+- `eta_*/stage2_latest.pt`：该组最后一次更新的模型和完整配置，原初始文件不覆盖。
+- `eta_*/diagnostic/`、`eta_*/delivery/`：逐评估点 CSV、选优来源、最后一轮精确排程和甘特图。
+- `eta_*/comparison/`：相对 η=1 的同路径逐案例差异。
+- `evaluation_summary.jsonl`、`summary.json`、`report.md`：物理完整率、F1合格轨迹率、超额程度和最终交付对比。
+- `curves/reward_comparison.png`、`gantt/index.html`：四组诊断曲线与八个分支的甘特图导航。
+
+此模式只读取 `data_b_fjsp/train`，不使用 test 选参数。7个demo上的单种子10次更新只用于机制诊断；有效性要结合更多训练和独立验证集确认，不能据此宣布泛化提升。
 
 ## 组批算子与候选预算
 
