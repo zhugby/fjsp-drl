@@ -4,6 +4,7 @@ from time import perf_counter
 
 from .actions import BatchAction, BatchMember
 from .batch_operators import BatchProposal, operator_orders
+from .batch_strategies import BUILDERS, BatchContext, operator_batches
 from .candidates import action_identity
 
 
@@ -45,6 +46,7 @@ def group_batches(instance, data, machine_id, pool, ready_times, config, counter
         counters["seed_operations_omitted"] += max(0, len(seeds) - config.batch_seed_limit)
         seeds = seeds[:config.batch_seed_limit]
     strategies = {}
+    context = BatchContext(instance, data, machine_id, tuple(pool), ready_times)
     for name in config.operators.enabled:
         started = perf_counter()
         if name == "single":
@@ -57,6 +59,8 @@ def group_batches(instance, data, machine_id, pool, ready_times, config, counter
                                    for subset in combinations(pool, size))
             else:
                 counters["subset_groups_skipped"] += 1
+        elif name in BUILDERS:
+            actions = operator_batches(name, context, seeds, config.operators)
         else:
             order = orders[name]
             actions = [fill_batch(machine_id, [seed] + [op for op in order if op != seed],

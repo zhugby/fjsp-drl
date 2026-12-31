@@ -12,20 +12,24 @@ from b_fjsp.learning.ppo import PPOConfig
 from b_fjsp.learning.generalization import evaluate_generalization
 from b_fjsp.learning.inference_comparison import compare_inference_masks
 from b_fjsp.learning.reward_experiment import RewardExperimentConfig, run_reward_experiment
+from b_fjsp.learning.operator_experiment import compare_batch_operators
+from b_fjsp.batch_operators import LEGACY_OPERATORS, BASIC_OPERATORS
 from train_b_fjsp_ppo import load_instances
 
 PROJECT_DIR = Path(__file__).resolve().parent
 INPUT_PATH = PROJECT_DIR / "data_b_fjsp" / "train"
 TEST_PATH = PROJECT_DIR / "data_b_fjsp" / "test"
 OUTPUT_ROOT = PROJECT_DIR / "save" / "b_fjsp_experiments"
-# compare_rewards 仅做四组阶段二单种子小对照；不执行两阶段正式训练或 test 评估。
-MODE = "compare_rewards"
+# 本轮只改变候选算子，固定模型和奖励做对照，不启动训练或 test 评估。
+MODE = "compare_operators"
 POST_TRAIN_CHECKPOINT = "stage2_latest.pt"
 EVALUATION_CHECKPOINT = OUTPUT_ROOT / "20261225_142114_764900/seed_0/stage2_latest.pt"
 EVALUATION_OUTPUT_ROOT = PROJECT_DIR / "save" / "b_fjsp_generalization"
 INFERENCE_COMPARISON_ROOT = PROJECT_DIR / "save" / "b_fjsp_inference_comparisons"
 REWARD_EXPERIMENT_ROOT = PROJECT_DIR / "save" / "b_fjsp_reward_experiments"
 REWARD_INITIAL_CHECKPOINT = OUTPUT_ROOT / "20261230_174116_519504/seed_0/stage2_initial.pt"
+OPERATOR_EXPERIMENT_ROOT = PROJECT_DIR / "save" / "b_fjsp_operator_experiments"
+OPERATOR_CHECKPOINT = OUTPUT_ROOT / "20261230_174116_519504/seed_0/stage2_latest.pt"
 # 只改变 η；网络、优化器初始状态、固定基准、候选预算与采样种子均共享。
 REWARD_CONFIG = RewardExperimentConfig(
     etas=(1, 10, 30, 100), f2_scale=10000, updates=10, rollout_steps=256,
@@ -52,11 +56,13 @@ CONFIG = ExperimentConfig(
 )
 ENCODER_CONFIG = EncoderConfig(hidden_dim=32, category_dim=4)
 PPO_CONFIG = PPOConfig(epochs=1, minibatch_size=32)
-# 这里只注册已有策略。后续 B01—B12 接入后仍通过此配置启停，不新增运行入口。
+# 新增基础业务算子可单独启停；其余高级拆分控制后续再接入。
 CANDIDATE_CONFIG = CandidateConfig(
     operators=BatchOperatorConfig(
-        enabled=("single", "ready", "weight_desc", "weight_asc", "subset"),
+        enabled=LEGACY_OPERATORS + BASIC_OPERATORS,
         per_operator_budget=64,
+        ready_windows_min=(720, 1440, 2160),
+        target_load_percent=(60, 80, 100),
     ),
     fallback_max_previews=512,
 )
@@ -68,7 +74,8 @@ def run_generalization(checkpoint, directory):
     print(f"开始泛化评估，模型 {checkpoint}", flush=True)
     result = evaluate_generalization(checkpoint, load_instances(TEST_PATH), directory,
                                      attempts=CONFIG.search_attempts, evaluation_seed=CONFIG.evaluation_seed,
-                                     inference_config=InferenceConfig(CONFIG.inference_f1_target_mask))
+                                     inference_config=InferenceConfig(CONFIG.inference_f1_target_mask),
+                                     candidate_config=CANDIDATE_CONFIG)
     print(f"泛化评估完成，未更新模型。报告 {directory / 'report.md'}")
     print(f"贪心完整 {result['greedy_complete']}/{len(result['instances'])}，"
           f"物理完整采样 {result['valid_samples']}/{result['total_samples']}")
@@ -86,6 +93,14 @@ def run_generalization(checkpoint, directory):
 def main():
     """按模式运行训练、泛化、串联或冻结对照，所有结果写入独立输出目录。"""
     started = perf_counter()
+    if MODE == "compare_operators":
+        directory = OPERATOR_EXPERIMENT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        result = compare_batch_operators(OPERATOR_CHECKPOINT, load_instances(INPUT_PATH), directory,
+            candidate_config=CANDIDATE_CONFIG, attempts=CONFIG.search_attempts, evaluation_seed=CONFIG.evaluation_seed)
+        print(f"组批算子对照完成，模型与奖励未调整。报告 {result['report']}")
+        print(f"甘特图入口 {result['gantt']}")
+        print(f"本次算子对照总耗时：{perf_counter()-started:.2f} 秒", flush=True)
+        return
     if MODE == "compare_rewards":
         directory = REWARD_EXPERIMENT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         result = run_reward_experiment(REWARD_INITIAL_CHECKPOINT, load_instances(INPUT_PATH), directory,
@@ -109,7 +124,7 @@ def main():
         run_generalization(EVALUATION_CHECKPOINT, directory)
         return
     if MODE not in ("train", "train_evaluate"):
-        raise ValueError("MODE 只能是 train、evaluate、train_evaluate、compare_inference 或 compare_rewards")
+        raise ValueError("MODE 无效：支持 train、evaluate、train_evaluate、compare_inference、compare_rewards、compare_operators")
     instances = load_instances(INPUT_PATH)
     directory = OUTPUT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     references = load_reference_metrics(instances, INPUT_PATH)

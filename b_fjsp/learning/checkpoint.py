@@ -21,7 +21,7 @@ from .ppo import PPOConfig, PPOUpdater
 
 # 业务与候选语义单独记录，不与神经网络张量格式版本混用。
 BUSINESS_SEMANTICS = "mix_setup_max_v2"
-CANDIDATE_PROTOCOL = "operators_v1"
+CANDIDATE_PROTOCOL = "operators_v2_basic_batches"
 
 
 def instance_signature(instance):
