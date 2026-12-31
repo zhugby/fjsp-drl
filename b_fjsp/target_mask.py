@@ -6,9 +6,10 @@ from .rewards import projected_objectives
 from .schedule import DecodeFailure
 
 
-def apply_f1_target_mask(instance, data, batch, values, config):
+def apply_f1_target_mask(instance, data, batch, values, config, *, enabled=None):
     """保留目标投影与失败诊断，当前目标只会递增，因此超限动作可安全排除。"""
-    if config.stage != "stage2" or not config.f1_target_mask:
+    # 推理覆盖仅改变动作保护，训练奖励配置保持原值。
+    if config.stage != "stage2" or not (config.f1_target_mask if enabled is None else enabled):
         return batch
     limit = config.baseline.f1_limit + config.f1_tolerance
     candidates, mask = [], []

@@ -4,7 +4,7 @@
 
 ## 日常使用
 
-在 PyCharm 中选择项目现有 Python 环境，直接运行根目录的 `run_b_fjsp_experiment.py`。文件顶部 `MODE="train"` 执行训练，`MODE="evaluate"` 只评估新实例。当前入口默认 `train_evaluate`，一次完成训练与泛化。训练参数仍为种子 0、两个阶段各 50 次更新、每次 256 步、每 5 次评估一次。
+在 PyCharm 中选择项目现有 Python 环境，直接运行根目录的 `run_b_fjsp_experiment.py`。文件顶部 `MODE="train"` 执行训练，`MODE="evaluate"` 只评估新实例。当前入口默认 `compare_inference`，只运行已有新旧模型的推理保护对照，不启动训练。训练参数仍为种子 0、两个阶段各 50 次更新、每次 256 步、每 5 次评估一次。
 
 训练模式只读取 `data_b_fjsp/train/`，自动完成两阶段训练、规则和模型对照、最终排程选优、模型保存、学习曲线与甘特图导出。开发验证脚本无需在每次训练前手动运行。
 
@@ -16,9 +16,32 @@
 
 需要一次运行完成训练和泛化时，设置 `MODE="train_evaluate"`。程序先训练并导出训练甘特图，再用本次每个种子的 `POST_TRAIN_CHECKPOINT`（默认 `stage2_latest.pt`）评估 test。该模式不使用手动配置的历史 `EVALUATION_CHECKPOINT`，也不根据测试结果挑选模型。泛化输出位于本次训练目录的 `generalization/seed_*/`，控制台分别打印训练、逐种子泛化及整体耗时。
 
-阶段一优化换洗目标 F1。统一入口的新实验默认 `CONFIG.stage2_mode="soft_terminal"`：阶段二每步奖励为 `−ΔF2/K3`，完整终局额外扣除 `f1_violation_penalty × max(0, F1−基准F1)`。此模式关闭 F1 目标掩码和提交后超限提前结束，允许超基准的完整轨迹参与 PPO 更新；步数/时间截断不冒充完整终局。最终交付仍使用 F1 上限和字典序保护。有限软惩罚不能保证模型自身的 F1 永不退化。
+阶段一优化换洗目标 F1。统一入口的新实验默认 `CONFIG.stage2_mode="soft_terminal"`：阶段二每步奖励为 `−ΔF2/K3`，完整终局额外扣除 `f1_violation_penalty × max(0, F1−基准F1)`。训练采样中，此模式关闭 F1 目标掩码和提交后超限提前结束，允许超基准的完整轨迹参与 PPO 更新；步数/时间截断不冒充完整终局。最终交付仍使用 F1 上限和字典序保护。有限软惩罚不能保证模型自身的 F1 永不退化。
 
-需要对照旧奖励时设置 `CONFIG.stage2_mode="hard_limit"`，保留原有 F1 目标掩码、超限检查和失败惩罚。两种模式都按实例计算失败惩罚；软模式的失败下界也包含可能的终局 F1 惩罚。奖励模式与系数写入 `stage_config.jsonl` 和 checkpoint，旧 checkpoint 缺少模式字段时恢复为硬模式。
+需要对照旧训练奖励时设置 `CONFIG.stage2_mode="hard_limit"`，训练采样保留原有 F1 目标掩码、超限检查和失败惩罚。两种模式都按实例计算失败惩罚；软模式的失败下界也包含可能的终局 F1 惩罚。奖励模式与系数写入 `stage_config.jsonl` 和 checkpoint，旧 checkpoint 缺少模式字段时恢复为硬模式。
+
+## 训练奖励与推理保护独立配置
+
+`CONFIG.stage2_mode` 只决定训练的奖励与约束口径；`CONFIG.inference_f1_target_mask=True` 单独保护贪心、采样、训练中的模型评估和泛化推理。训练采样器不传推理覆盖配置，因此可以保持软奖励探索；评估/推理开启保护时，按投影 F1 屏蔽超限动作，并保留提前超限检查。它不会把软奖励对象改写成硬奖励，也不会改变 eta 或 F2 缩放。
+
+公开配置为 `InferenceConfig(f1_target_mask=True/False/None)`：True 开启推理保护；False 同时关闭目标掩码与超限提前结束，形成真正的无保护对照；None 继承奖励配置的旧执行行为。阶段一始终不受此开关影响。无论推理开关是否开启，最终交付仍检查 F1 基准并保留独立校验和规则兜底。
+
+推理配置单独写入 checkpoint，恢复训练后仍仅用于评估。旧 checkpoint 缺字段时默认 None，避免悄悄改变历史执行语义；统一入口的 `evaluate` 模式会按顶部 CONFIG 显式覆盖。评估 CSV 同时记录 `stage2_mode`、`inference_f1_target_mask`、`effective_f1_target_mask` 和 `effective_f1_limit_enforced`，区分训练奖励与实际执行的保护。
+
+### 只比较现有模型，不重新训练
+
+在同一个 `run_b_fjsp_experiment.py` 中设置 `MODE="compare_inference"`，在 `INFERENCE_CHECKPOINTS` 配置 old/new 模型。程序在原有 7 个 train 和 10 个 test 上运行“旧模型/新模型 × 掩码关闭/开启”四个分支。每个实例只用固定规则生成一次共享基准，所有分支使用同一候选配置、回合预算、F1 上限与评估种子。模型和词表冻结，不保存新模型，不读取测试证明排程，也不根据 test 结果选参数。
+
+输出目录为 `save/b_fjsp_inference_comparisons/<时间戳>/`：
+
+- `report.md`、`summary.json`：各分支的物理完整率、满足 F1 的轨迹率、最终交付与基准使用率。
+- `train|test/old|new/mask_off|mask_on/`：原始评估 CSV、独立校验后的精确排程、选优来源与甘特图。
+- `train|test/old|new/comparison_mask/`：同一模型开启保护前后的逐案例差异。
+- `train|test/comparison_models_mask_on/`：前两个模型在相同保护下的逐案例差异。
+- `shared_baselines.jsonl`：每实例的固定规则基准记录。
+- `gantt/index.html`：所有分支甘特图的总导航；控制台同时输出本次调用耗时。
+
+有掩码不保证每条轨迹都能完成：局部动作满足 F1 预算，后续仍可能搜索失败。无掩码则可能完整但超 F1。因此先比较满足 F1 的模型轨迹和最终字典序目标，不能只比较物理完整数。
 
 ## 组批算子与候选预算
 

@@ -8,10 +8,12 @@ import platform
 import random
 import subprocess
 from time import monotonic
+from typing import Optional
 
 import torch
 
 from ..encoding import EncoderConfig
+from ..inference import InferenceConfig
 from ..batch_operators import CandidateDiagnostics
 from .baselines import (FINAL_SELECTION_PROTOCOL, RULE_METHODS, benchmark_trials,
                         compare_results, select_final_schedule, summarize_trials)
@@ -35,6 +37,8 @@ class ExperimentConfig:
     # 新实验按新版方案训练；设为 hard_limit 可做旧奖励口径的对照实验。
     stage2_mode: str = "soft_terminal"
     f1_violation_penalty: float = 1.0
+    # 推理保护与训练奖励独立；None 用于复现旧配置的执行行为。
+    inference_f1_target_mask: Optional[bool] = True
 
     def __post_init__(self):
         """拒绝重复种子、布尔参数和无效预算。"""
@@ -51,6 +55,7 @@ class ExperimentConfig:
             raise ValueError("阶段二模式无效")
         from ..rewards import RewardConfig
         RewardConfig(stage2_mode=self.stage2_mode, f1_violation_penalty=self.f1_violation_penalty)
+        InferenceConfig(self.inference_f1_target_mask)
 
 
 def code_revision():
@@ -75,6 +80,7 @@ class ExperimentEvaluation:
         self.cache = {}
         self.best_policy = {}
         self.references = reference_metrics or {}
+        self.inference_config = InferenceConfig(config.inference_f1_target_mask)
 
     def context(self, instance_id, update, samples):
         """每行记录完整对齐坐标，两个阶段的采样横轴分别计数。"""
@@ -89,6 +95,7 @@ class ExperimentEvaluation:
         rows = benchmark_trials(instance, self.trainer.reward_configs[instance.config.instance_id],
                                 self.trainer.candidate_config, self.trainer.episode_config,
                                 method, attempts=attempts, seed=self.config.evaluation_seed, policy=policy,
+                                inference_config=self.inference_config,
                                 on_schedule=(lambda tasks, report: schedules.append(tasks)) if captures is not None else None)
         if captures is not None:
             captures.extend(zip(rows, schedules))
@@ -108,7 +115,7 @@ class ExperimentEvaluation:
         random_trials = benchmark_trials(instance, self.trainer.reward_configs[key],
                                          self.trainer.candidate_config, self.trainer.episode_config,
                                          "random", attempts=self.config.search_attempts,
-                                         seed=self.config.evaluation_seed)
+                                         seed=self.config.evaluation_seed, inference_config=self.inference_config)
         for row in random_trials:
             self.logger.append_evaluation("evaluation_trials.csv", {**context, **row, "budget_class": "multi"})
         rows["random_single"] = summarize_trials(random_trials[:1], method="random_single")
@@ -166,6 +173,7 @@ class ExperimentEvaluation:
         if key in (".", "..") or "/" in key or "\\" in key:
             raise ValueError("实例 ID 不能作为排程文件名")
         saved = dict(instance_id=key, stage=self.trainer.stage, update=context["update"],
+                     training_stage2_mode=config.stage2_mode, inference_config=asdict(self.inference_config),
                      **winner.provenance(), metrics=values, baseline_origin=baseline.source,
                      trial_count=selection.trajectory_count, valid_trials=selection.valid_trajectories,
                      postprocess_attempts=selection.postprocess_attempts,
@@ -257,11 +265,13 @@ def run_experiment(instances, output_dir, config=None, *, encoder_config=None, p
             initialized = monotonic()
             trainer = BusinessPPOTrainer(instances, encoder_config=encoder_config, ppo_config=ppo_config,
                                          evaluation_attempts=config.search_attempts,
-                                         candidate_config=candidate_config)
+                                         candidate_config=candidate_config,
+                                         inference_config=InferenceConfig(config.inference_f1_target_mask))
             for stage in ("stage1", "stage2"):
                 logger.append_json("stage_config.jsonl", dict(
                     stage=stage, setup_seconds=monotonic() - initialized,
                     candidate_config=trainer.candidate_config, episode_config=trainer.episode_config,
+                    inference_config=trainer.inference_config,
                     reward_configs={k: reward_to_dict(v) for k, v in trainer.reward_configs.items()},
                     baseline_preparation_seconds={k: b.preparation_seconds for k, b in trainer.baselines.items()}))
                 evaluation = ExperimentEvaluation(trainer, logger, config, seed, reference_metrics)

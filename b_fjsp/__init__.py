@@ -26,6 +26,7 @@ __all__ += ["BatchOperatorConfig"]
 # 业务环境使用结构化观察和候选下标动作，供规则策略及后续训练调用。
 from .environment import BusinessSchedulingEnv, EpisodeConfig, EpisodeStateError, InvalidActionError
 from .rewards import F1Baseline, RewardConfig
+from .inference import InferenceConfig
 
 __all__ += ["BusinessSchedulingEnv", "EpisodeConfig", "EpisodeStateError",
-            "InvalidActionError", "F1Baseline", "RewardConfig"]
+            "InvalidActionError", "F1Baseline", "RewardConfig", "InferenceConfig"]

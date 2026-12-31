@@ -8,6 +8,7 @@ import torch
 from ..candidates import CandidateConfig
 from ..encoding import EncoderConfig, FeatureSchema, build_encoding_input, build_graph_template
 from ..environment import BusinessSchedulingEnv, EpisodeConfig
+from ..inference import InferenceConfig
 from ..rewards import F1Baseline, RewardConfig, resolve_reward_config
 from ..schedule_validator import validate_schedule
 from .checkpoint import (instance_signature, load_checkpoint, save_checkpoint,
@@ -34,11 +35,12 @@ class ScheduleSolution:
 
 
 def run_policy_episode(instance, policy, reward_config, candidate_config, episode_config,
-                       *, deterministic=True, rule=False):
+                       *, deterministic=True, rule=False, inference_config=None):
     """运行一条轨迹并独立验收，规则回放用于构建和保留可行基准。"""
     started = monotonic()
     env = BusinessSchedulingEnv(instance, reward_config=reward_config,
-                                 candidate_config=candidate_config, episode_config=episode_config)
+                                 candidate_config=candidate_config, episode_config=episode_config,
+                                 inference_config=inference_config)
     observation, info = env.reset(seed=0)
     template = build_graph_template(instance, policy.schema)
     while info["action_available"]:
@@ -64,7 +66,8 @@ class BusinessPPOTrainer:
                  schema=None, encoder_config=None, policy_config=None, ppo_config=None,
                  candidate_config=None, episode_config=None, baseline_solutions=None,
                  f2_scale=10000, failure_penalty=1, evaluation_attempts=4, updater=None,
-                 reward_configs=None, stage2_mode="hard_limit", f1_violation_penalty=1):
+                 reward_configs=None, stage2_mode="hard_limit", f1_violation_penalty=1,
+                 inference_config=None):
         """显式验证集须与训练集 ID 分离；demo 可省略验证集做功能检查。"""
         self.training_instances = tuple(training_instances)
         self.validation_is_training = validation_instances is None
@@ -83,6 +86,9 @@ class BusinessPPOTrainer:
         self.candidate_config = candidate_config or CandidateConfig()
         self.episode_config = episode_config or EpisodeConfig()
         self.evaluation_attempts = evaluation_attempts
+        self.inference_config = inference_config if inference_config is not None else InferenceConfig()
+        if not isinstance(self.inference_config, InferenceConfig):
+            raise TypeError("inference_config 类型无效")
         self.schema = updater.policy.schema if updater else schema or FeatureSchema.fit(self.training_instances)
         self.updater = updater or PPOUpdater(
             BusinessActorCritic(self.schema, encoder_config or EncoderConfig(), policy_config or PolicyConfig()),
@@ -156,7 +162,7 @@ class BusinessPPOTrainer:
             for attempt in range(self.evaluation_attempts):
                 solution, status = run_policy_episode(
                     instance, self.policy, self.reward_configs[key], self.candidate_config,
-                    self.episode_config, deterministic=attempt == 0)
+                    self.episode_config, deterministic=attempt == 0, inference_config=self.inference_config)
                 if solution is None:
                     attempts_failed += 1
                 else:
@@ -250,7 +256,7 @@ class BusinessPPOTrainer:
             stage2_mode=sample_reward.stage2_mode if stage2_mode is None else stage2_mode,
             f1_violation_penalty=(sample_reward.f1_violation_penalty if f1_violation_penalty is None
                                  else f1_violation_penalty),
-            evaluation_attempts=self.evaluation_attempts)
+            evaluation_attempts=self.evaluation_attempts, inference_config=self.inference_config)
 
     def save(self, path):
         """保存当前训练状态、固定基准和采样位置，恢复时明确从新回合开始。"""
@@ -264,6 +270,7 @@ class BusinessPPOTrainer:
                         instance_signatures={key: instance_signature(instance) for key, instance in self.instances.items()})
         save_checkpoint(path, self.updater, reward_configs=self.reward_configs,
                         candidate_config=self.candidate_config, episode_config=self.episode_config,
+                        inference_config=self.inference_config,
                         metadata=metadata, baselines=baselines,
                         sampler=dict(cursor=self.collector.cursor, episode_id=self.collector.episode_id),
                         best_state=self.best_state)
@@ -293,7 +300,8 @@ class BusinessPPOTrainer:
                       stage=loaded.metadata["stage"], updater=loaded.updater,
                       reward_configs=loaded.reward_configs, baseline_solutions=baselines,
                       candidate_config=loaded.candidate_config, episode_config=loaded.episode_config,
-                      evaluation_attempts=loaded.metadata["evaluation_attempts"])
+                      evaluation_attempts=loaded.metadata["evaluation_attempts"],
+                      inference_config=loaded.inference_config)
         trainer.history = loaded.metadata["history"]
         trainer.best_state = loaded.best_state
         trainer.collector = trainer._make_collector(**loaded.sampler)

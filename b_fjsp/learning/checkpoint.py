@@ -12,6 +12,7 @@ import torch
 from ..candidates import CandidateConfig
 from ..encoding import EncoderConfig, FeatureSchema
 from ..environment import EpisodeConfig
+from ..inference import InferenceConfig
 from ..models import ObjectiveConfig
 from ..rewards import F1Baseline, RewardConfig
 from ..schedule import ScheduledTask, TaskMember, TaskPhase
@@ -100,10 +101,11 @@ class LoadedCheckpoint:
     baselines: dict
     sampler: dict
     best_state: object
+    inference_config: object = None
 
 
 def save_checkpoint(path, updater, *, reward_configs, candidate_config, episode_config,
-                    metadata=None, baselines=None, sampler=None, best_state=None):
+                    metadata=None, baselines=None, sampler=None, best_state=None, inference_config=None):
     """先写同目录临时文件，再原子替换目标，失败不会损坏旧 checkpoint。"""
     policy = updater.policy
     payload = dict(
@@ -114,6 +116,7 @@ def save_checkpoint(path, updater, *, reward_configs, candidate_config, episode_
         update_count=updater.update_count, sample_count=updater.sample_count, stage=updater.stage,
         reward_configs={key: reward_to_dict(value) for key, value in reward_configs.items()},
         candidate_config=asdict(candidate_config), episode_config=asdict(episode_config),
+        inference_config=asdict(inference_config if inference_config is not None else InferenceConfig(None)),
         metadata=metadata or {}, baselines=baselines or {}, sampler=sampler or {}, best_state=best_state,
         torch_rng=torch.get_rng_state(), python_rng=random.getstate(),
         cuda_rng=torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None)
@@ -151,6 +154,8 @@ def load_checkpoint(path, *, device="cpu", restore_rng=True):
     # 旧文件没有独立保底字段，恢复时保持关闭；新文件则使用实际保存的预算。
     candidate_data = dict(payload["candidate_config"])
     candidate_data.setdefault("fallback_max_previews", 0)
+    # 旧模型未保存推理开关时继承原语义，显式评估配置仍可覆盖它。
+    inference = InferenceConfig(**payload.get("inference_config", {"f1_target_mask": None}))
     return LoadedCheckpoint(updater, {k: reward_from_dict(v) for k, v in payload["reward_configs"].items()},
                             CandidateConfig(**candidate_data), EpisodeConfig(**payload["episode_config"]),
-                            payload["metadata"], payload["baselines"], payload["sampler"], payload["best_state"])
+                            payload["metadata"], payload["baselines"], payload["sampler"], payload["best_state"], inference)

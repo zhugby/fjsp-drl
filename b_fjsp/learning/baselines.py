@@ -170,11 +170,12 @@ def compare_results(first, second):
 
 
 def run_trial(instance, reward_config, candidate_config, episode_config, method, *, seed, policy=None,
-              on_schedule=None):
+              on_schedule=None, inference_config=None):
     """包含环境初始化、候选、网络和独立校验的完整单轨迹计时。"""
     started = monotonic()
     env = BusinessSchedulingEnv(instance, reward_config=reward_config,
-                                 candidate_config=candidate_config, episode_config=episode_config)
+                                 candidate_config=candidate_config, episode_config=episode_config,
+                                 inference_config=inference_config)
     observation, info = env.reset(seed=seed)
     template = build_graph_template(instance, policy.schema) if policy else None
     objective_reward = failure_reward = f1_violation_reward = 0.0
@@ -218,6 +219,9 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
         decision_steps=info["decision_step"], candidate_total=candidate_total, feasible_total=feasible_total,
         objective_reward=objective_reward, failure_reward=failure_reward,
         f1_violation_reward=f1_violation_reward, stage2_mode=reward_config.stage2_mode,
+        inference_f1_target_mask=info["inference_f1_target_mask"],
+        effective_f1_target_mask=info["effective_f1_target_mask"],
+        effective_f1_limit_enforced=info["effective_f1_limit_enforced"],
         cumulative_reward=info["cumulative_reward"], remaining_qty_kg=info["remaining_qty_kg"],
         partial_f1=info["objectives"].f1, f2_contribution=info["objectives"].f2_contribution,
         target_masked_total=target_masked_total, physical_feasible_total=physical_feasible_total,
@@ -228,7 +232,7 @@ def run_trial(instance, reward_config, candidate_config, episode_config, method,
 
 
 def benchmark_trials(instance, reward_config, candidate_config, episode_config, method,
-                     *, attempts, seed, policy=None, on_schedule=None):
+                     *, attempts, seed, policy=None, on_schedule=None, inference_config=None):
     """逐轨迹隔离随机流和模型模式，确保评估不会推进训练 RNG。"""
     if type(attempts) is not int or attempts <= 0:
         raise ValueError("评估轨迹数须为正整数")
@@ -247,7 +251,8 @@ def benchmark_trials(instance, reward_config, candidate_config, episode_config, 
             with torch.random.fork_rng(devices=devices):
                 torch.manual_seed(trial_seed)
                 result = run_trial(instance, reward_config, candidate_config, episode_config, method,
-                                   seed=trial_seed, policy=policy, on_schedule=on_schedule)
+                                   seed=trial_seed, policy=policy, on_schedule=on_schedule,
+                                   inference_config=inference_config)
             result["trial"] = trial
             rows.append(result)
     finally:

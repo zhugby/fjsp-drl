@@ -11,6 +11,7 @@ from .candidate_generator import generate_candidates
 from .batch_operators import CandidateDiagnostics
 from .candidates import CandidateConfig
 from .observations import build_observation
+from .inference import InferenceConfig
 from .rewards import (RewardConfig, RewardBreakdown, calculate_reward, objective_values,
                       resolve_reward_config)
 from .schedule_validator import ScheduleIssue, validate_schedule
@@ -45,7 +46,8 @@ class EpisodeConfig:
 
 class BusinessSchedulingEnv:
     """一步提交一个候选；内部状态私有，观察、任务和报告均安全导出。"""
-    def __init__(self, instance, *, candidate_config=None, reward_config=None, episode_config=None):
+    def __init__(self, instance, *, candidate_config=None, reward_config=None, episode_config=None,
+                 inference_config=None):
         """绑定静态实例及回合配置，首次使用前须调用 reset。"""
         self.instance = instance
         self.candidate_config = candidate_config if candidate_config is not None else CandidateConfig()
@@ -56,6 +58,10 @@ class BusinessSchedulingEnv:
         if not isinstance(self.reward_config, RewardConfig):
             raise TypeError("reward_config 类型无效")
         self.reward_config = resolve_reward_config(instance, self.reward_config)
+        # 训练采样器不传此项，使用继承配置；推理可覆盖保护但不改变训练奖励。
+        self.inference_config = inference_config if inference_config is not None else InferenceConfig(None)
+        if not isinstance(self.inference_config, InferenceConfig):
+            raise TypeError("inference_config 类型无效")
         if not isinstance(self.episode_config, EpisodeConfig):
             raise TypeError("episode_config 类型无效")
         baseline = self.reward_config.baseline
@@ -101,7 +107,7 @@ class BusinessSchedulingEnv:
                 self._status = "VALIDATION_FAILED"
                 self._batch = None
                 return
-        if self.reward_config.stage == "stage2" and self.reward_config.stage2_mode == "hard_limit":
+        if self.inference_config.limit_enforced(self.reward_config):
             cap = self.reward_config.baseline.f1_limit + self.reward_config.f1_tolerance
             if self._values.f1 > cap:
                 self._status = "OBJECTIVE_LIMIT_EXCEEDED"
@@ -124,9 +130,10 @@ class BusinessSchedulingEnv:
 
     def _generate_batch(self):
         """按奖励模式生成候选，普通扩展和独立保底预算分别记录。"""
-        if self.reward_config.stage == "stage2" and self.reward_config.f1_target_mask:
+        if self.inference_config.mask_enabled(self.reward_config):
             batch = generate_candidates(self.instance, self._state, self.candidate_config,
-                                        reward_config=self.reward_config, values=self._values)
+                                        reward_config=self.reward_config, values=self._values,
+                                        f1_target_mask_override=True)
         else:
             batch = generate_candidates(self.instance, self._state, self.candidate_config)
         self._candidate_diagnostics.record_batch(batch)
@@ -154,6 +161,9 @@ class BusinessSchedulingEnv:
             candidate_coverage=self._batch.coverage if self._batch else None,
             effective_failure_penalty=self.reward_config.failure_penalty,
             stage2_mode=self.reward_config.stage2_mode,
+            inference_f1_target_mask=self.inference_config.f1_target_mask,
+            effective_f1_target_mask=self.inference_config.mask_enabled(self.reward_config),
+            effective_f1_limit_enforced=self.inference_config.limit_enforced(self.reward_config),
             candidate_timings=self._batch.timings if self._batch else None,
             candidate_diagnostics=self._candidate_diagnostics.snapshot(),
             remaining_qty_kg={op: units * self.instance.config.weight_step_kg

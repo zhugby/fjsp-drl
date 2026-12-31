@@ -18,6 +18,7 @@ EVALUATION_COLUMNS = (
     "vs_initial", "vs_rule", "reference_f1", "reference_f2",
     "partial_f1", "f2_contribution", "target_masked_total", "physical_feasible_total",
     "effective_failure_penalty", "f1_violation_reward", "stage2_mode", "candidate_diagnostics",
+    "inference_f1_target_mask", "effective_f1_target_mask", "effective_f1_limit_enforced",
     "parent_source", "selected_candidate_id", "selected_trial", "selected_trial_seed",
     "selection_protocol", "postprocess_attempts", "postprocess_valid", "postprocess_seconds",
     "selection_candidates", "selection_seconds", "input_trajectory_budget",

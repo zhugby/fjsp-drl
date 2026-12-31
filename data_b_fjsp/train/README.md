@@ -374,11 +374,11 @@ Python 调用使用 `b_fjsp.load_instance`、`create_initial_state`、`preview`�
 
 直接运行项目根目录的 `validate_b_fjsp_environment.py`。默认对 7 个案例分别执行阶段一和阶段二完整回合，再运行全部业务模块测试。每个回合使用最早设备释放规则选择当前候选，最终任务须通过独立排程校验，并核对累计奖励与最终目标。`INPUT_PATH` 可指定单个案例目录，`RUN_TESTS=False` 可只运行完整回合。
 
-公共接口为 `BusinessSchedulingEnv(instance, candidate_config=..., reward_config=..., episode_config=...)`。调用 `reset(seed=0)` 返回 `(observation, info)`，调用 `step(action_index)` 返回 `(observation, reward, terminated, truncated, info)`。`step_candidate(candidate_id)` 可按当前稳定候选 ID 执行。`get_schedule()` 导出任务元组，`validate_current_schedule(require_complete=False)` 可验收当前合法前缀。
+公共接口为 `BusinessSchedulingEnv(instance, candidate_config=..., reward_config=..., episode_config=..., inference_config=...)`。调用 `reset(seed=0)` 返回 `(observation, info)`，调用 `step(action_index)` 返回 `(observation, reward, terminated, truncated, info)`。`step_candidate(candidate_id)` 可按当前稳定候选 ID 执行。`get_schedule()` 导出任务元组，`validate_current_schedule(require_complete=False)` 可验收当前合法前缀。
 
 观察对象及其工序、设备、候选记录均为冻结数据类，候选中保留动作与时间摘要，正式计划由环境私有保存。`observation.action_mask` 与候选顺序一致。工序数量分为本轮已分配、剩余和初始覆盖三个部分；前序未全排时，完整就绪时刻为 None。设备占机累计包含跨班停机时间。一回合的 decision_step 按成功提交次数递增，联合动作的一次提交可以产生两个任务。当前行为确定性，seed 只记录复现元数据。
 
-奖励配置使用 `RewardConfig`。
+奖励配置使用 `RewardConfig`。训练采样不传推理覆盖；评估可传 `InferenceConfig(True)` 单独启用 F1 目标掩码。`False` 同时关闭推理掩码和超限提前终止，`None` 继承旧奖励配置。该开关不改写训练奖励，最终交付仍检查 F1 基准。
 
 | 字段 | 默认值 | 含义 |
 | --- | --- | --- |

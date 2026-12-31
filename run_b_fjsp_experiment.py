@@ -1,26 +1,33 @@
-"""PyCharm 统一入口，按 MODE 训练或只评估未见实例，自动输出排程甘特图。"""
+"""PyCharm 统一入口，训练、泛化或冻结推理对照，自动输出排程甘特图。"""
 from datetime import datetime
 from pathlib import Path
 from time import perf_counter
 
 from b_fjsp.encoding import EncoderConfig
-from b_fjsp import BatchOperatorConfig, CandidateConfig
+from b_fjsp import BatchOperatorConfig, CandidateConfig, InferenceConfig
 from b_fjsp.gantt import export_experiment_gantts
 from b_fjsp.learning.curves import generate_curves
 from b_fjsp.learning.experiment import ExperimentConfig, load_reference_metrics, run_experiment
 from b_fjsp.learning.ppo import PPOConfig
 from b_fjsp.learning.generalization import evaluate_generalization
+from b_fjsp.learning.inference_comparison import compare_inference_masks
 from train_b_fjsp_ppo import load_instances
 
 PROJECT_DIR = Path(__file__).resolve().parent
 INPUT_PATH = PROJECT_DIR / "data_b_fjsp" / "train"
 TEST_PATH = PROJECT_DIR / "data_b_fjsp" / "test"
 OUTPUT_ROOT = PROJECT_DIR / "save" / "b_fjsp_experiments"
-# train 只训练；evaluate 只评估；train_evaluate 先训练，再逐种子评估本次新模型。
-MODE = "train_evaluate"
+# compare_inference 只比较现有模型，不启动训练；其他三种模式继续可用。
+MODE = "compare_inference"
 POST_TRAIN_CHECKPOINT = "stage2_latest.pt"
 EVALUATION_CHECKPOINT = OUTPUT_ROOT / "20261225_142114_764900/seed_0/stage2_latest.pt"
 EVALUATION_OUTPUT_ROOT = PROJECT_DIR / "save" / "b_fjsp_generalization"
+INFERENCE_COMPARISON_ROOT = PROJECT_DIR / "save" / "b_fjsp_inference_comparisons"
+# 同一候选配置、固定规则基准和随机种子，分别对照两个模型的掩码开/关。
+INFERENCE_CHECKPOINTS = {
+    "old": OUTPUT_ROOT / "20261225_145200_587860/seed_0/stage2_latest.pt",
+    "new": OUTPUT_ROOT / "20261230_174116_519504/seed_0/stage2_latest.pt",
+}
 # 训练长度在此统一配置，结束后自动生成曲线与最后一轮甘特图。
 CONFIG = ExperimentConfig(
     seeds=(0,),
@@ -32,6 +39,8 @@ CONFIG = ExperimentConfig(
     # soft_terminal 按新版终局惩罚训练；hard_limit 复现旧版 F1 硬约束模式。
     stage2_mode="soft_terminal",
     f1_violation_penalty=1.0,
+    # 仅用于模型评估与部署；训练采样仍按上面的 soft_terminal 执行。
+    inference_f1_target_mask=True,
 )
 ENCODER_CONFIG = EncoderConfig(hidden_dim=32, category_dim=4)
 PPO_CONFIG = PPOConfig(epochs=1, minibatch_size=32)
@@ -50,10 +59,13 @@ def run_generalization(checkpoint, directory):
     started = perf_counter()
     print(f"开始泛化评估，模型 {checkpoint}", flush=True)
     result = evaluate_generalization(checkpoint, load_instances(TEST_PATH), directory,
-                                     attempts=CONFIG.search_attempts, evaluation_seed=CONFIG.evaluation_seed)
+                                     attempts=CONFIG.search_attempts, evaluation_seed=CONFIG.evaluation_seed,
+                                     inference_config=InferenceConfig(CONFIG.inference_f1_target_mask))
     print(f"泛化评估完成，未更新模型。报告 {directory / 'report.md'}")
     print(f"贪心完整 {result['greedy_complete']}/{len(result['instances'])}，"
-          f"有效采样 {result['valid_samples']}/{result['total_samples']}")
+          f"物理完整采样 {result['valid_samples']}/{result['total_samples']}")
+    if "within_f1_samples" in result:
+        print(f"满足 F1 基准的采样：{result['within_f1_samples']}/{result['total_samples']}")
     print(f"甘特图入口 {result['gantt']}")
     if "algorithm_seconds" in result:
         print(f"泛化算法耗时：{result['algorithm_seconds']:.2f} 秒（模型加载、规则基准、推理、选优与验收）")
@@ -64,14 +76,24 @@ def run_generalization(checkpoint, directory):
 
 
 def main():
-    """按模式运行训练、泛化或串联两者，所有结果写入独立输出目录。"""
+    """按模式运行训练、泛化、串联或冻结对照，所有结果写入独立输出目录。"""
     started = perf_counter()
+    if MODE == "compare_inference":
+        directory = INFERENCE_COMPARISON_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        result = compare_inference_masks(INFERENCE_CHECKPOINTS,
+            {"train": load_instances(INPUT_PATH), "test": load_instances(TEST_PATH)}, directory,
+            candidate_config=CANDIDATE_CONFIG, attempts=CONFIG.search_attempts,
+            evaluation_seed=CONFIG.evaluation_seed)
+        print(f"推理保护对照完成，未启动训练。报告 {result['report']}")
+        print(f"甘特图入口 {result['gantt']}")
+        print(f"本次推理对照总耗时：{perf_counter()-started:.2f} 秒", flush=True)
+        return
     if MODE == "evaluate":
         directory = EVALUATION_OUTPUT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         run_generalization(EVALUATION_CHECKPOINT, directory)
         return
     if MODE not in ("train", "train_evaluate"):
-        raise ValueError("MODE 只能是 train、evaluate 或 train_evaluate")
+        raise ValueError("MODE 只能是 train、evaluate、train_evaluate 或 compare_inference")
     instances = load_instances(INPUT_PATH)
     directory = OUTPUT_ROOT / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     references = load_reference_metrics(instances, INPUT_PATH)

@@ -98,6 +98,7 @@ def unified_delivery(seed_dir, instance, trainer, config, checkpoint_name):
         rows = benchmark_trials(instance, trainer.reward_configs[instance.config.instance_id],
                                 trainer.candidate_config, trainer.episode_config, method,
                                 attempts=attempts, seed=config["evaluation_seed"], policy=trainer.policy,
+                                inference_config=getattr(trainer, "inference_config", None),
                                 on_schedule=lambda tasks, report: schedules.append(tasks))
         trajectories.extend(zip(rows, schedules))
     selection = select_final_schedule(instance, trainer.baselines[instance.config.instance_id], trajectories,
@@ -344,6 +345,7 @@ def legacy_delivery(instance, trainer, config):
         instance, trainer.reward_configs[instance.config.instance_id], trainer.candidate_config,
         trainer.episode_config, "ppo_sample", attempts=config["search_attempts"],
         seed=config["evaluation_seed"], policy=trainer.policy,
+        inference_config=getattr(trainer, "inference_config", None),
         on_schedule=lambda tasks, report: schedules.append(tasks))
     summary = summarize_trials(rows)
     baseline = trainer.baselines[instance.config.instance_id]

@@ -102,6 +102,9 @@ def compare_pair(key, old, new):
                      "evaluation_seed", "trajectory_budget", "f1_limit", "trial_status_counts",
                      "parent_source", "selected_candidate_id", "selected_trial", "selection_protocol"):
             row[prefix+"_"+name] = result["raw"].get(name, "") if result else ""
+        # 推理开关与训练奖励分列，旧结果缺字段时仍可读取。
+        for name in ("stage2_mode", "inference_f1_target_mask", "effective_f1_target_mask"):
+            row[prefix+"_"+name] = result["raw"].get(name, "") if result else ""
         for name in METRICS:
             row[prefix+"_"+name] = result["values"][name] if result else None
     if old is not None and new is not None:
@@ -116,6 +119,9 @@ def compare_pair(key, old, new):
         for name in ("evaluation_seed", "trajectory_budget", "f1_limit", "update", "samples"):
             a, b = row["old_"+name], row["new_"+name]
             if (number(a) != number(b)):
+                notes.append(name+"不同")
+        for name in ("stage2_mode", "inference_f1_target_mask", "effective_f1_target_mask"):
+            if row["old_"+name] != row["new_"+name]:
                 notes.append(name+"不同")
     for name in METRICS:
         a, b = row["old_"+name], row["new_"+name]

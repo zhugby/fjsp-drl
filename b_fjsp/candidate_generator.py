@@ -52,17 +52,21 @@ def build_action_groups(instance, data, config, *, expanded=False):
             "batch": list(round_robin(batch))}, counters
 
 
-def generate_candidates(instance, state, config=None, *, reward_config=None, values=None):
+def generate_candidates(instance, state, config=None, *, reward_config=None, values=None,
+                        f1_target_mask_override=None):
     """普通分层预算搜索；全空时恢复裁剪范围，以独立上限执行保底试排。"""
     config = config or CandidateConfig()
     if not isinstance(config, CandidateConfig):
         raise TypeError("config 必须为 CandidateConfig")
     if state.instance is not instance:
         raise ValueError("状态与实例不匹配")
+    if f1_target_mask_override is not None and type(f1_target_mask_override) is not bool:
+        raise ValueError("F1 掩码覆盖值必须为布尔值或 None")
     started = perf_counter()
     with state.read_transaction() as (version, data):
         target_active = (reward_config is not None and reward_config.stage == "stage2"
-                         and reward_config.f1_target_mask)
+                         and (reward_config.f1_target_mask if f1_target_mask_override is None
+                              else f1_target_mask_override))
         values = values if values is not None else objective_values(instance, data) if target_active else None
         groups, counters = build_action_groups(instance, data, config)
         # 不修改构造器返回的统计对象，便于同一候选池重复试排与回归注入。
@@ -183,7 +187,7 @@ def generate_candidates(instance, state, config=None, *, reward_config=None, val
                         "已找到可提交候选" if any(mask) else "当前受限搜索未找到可行动作，不代表实例全局不可行")
         batch = CandidateBatch(version, tuple(candidates), mask, status, freeze(stats), freeze(coverage))
         if target_active:
-            batch = apply_f1_target_mask(instance, data, batch, values, reward_config)
+            batch = apply_f1_target_mask(instance, data, batch, values, reward_config, enabled=True)
         # 总计时包含硬模式的目标掩码和最终诊断，单项计时只记录对应计算阶段。
         timings = freeze(dict(construction_seconds=construction_seconds, preview_seconds=preview_seconds,
                               by_operator_construction_seconds=dict(operator_construction_seconds),
